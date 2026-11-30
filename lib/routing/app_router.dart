@@ -7,8 +7,10 @@ import 'package:aplicacion_reserva_espacios/ui/acceso/ui/perfil_screen.dart';
 import 'package:aplicacion_reserva_espacios/ui/acceso/ui/registro_screen.dart'; // Ajusta a tu ruta real
 
 import 'package:aplicacion_reserva_espacios/ui/core/ui/barraNavegacion.dart';
+import 'package:aplicacion_reserva_espacios/ui/espacios/ui/espacio_detalle_screen.dart';
 import 'package:aplicacion_reserva_espacios/ui/espacios/ui/espacios_screen.dart';
 import 'package:aplicacion_reserva_espacios/ui/reservas/ui/mis_reservas_screen.dart';
+import 'package:aplicacion_reserva_espacios/ui/reservas/ui/nueva_reserva_screen.dart';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -70,6 +72,20 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: RutasApp.perfil,
           builder: (context, state) => const PerfilScreen(),
+        ),
+        GoRoute(
+          path: RutasApp.detalleEspacio,
+          builder: (context, state) {
+            final String espacioId = state.pathParameters['id'] ?? '';
+            return EspacioDetalleScreen(espacioId: espacioId);
+          },
+        ),
+        GoRoute(
+          path: RutasApp.nuevaReserva, // '/nueva-reserva'
+          builder: (context, state) {
+            final String? espacioId = state.uri.queryParameters['espacioId'];
+            return NuevaReservaScreen(espacioIdInicial: espacioId);
+          },
         ),
       ],
     ),

@@ -2,9 +2,11 @@ import 'package:aplicacion_reserva_espacios/data/repositories/espacios_repositor
 import 'package:aplicacion_reserva_espacios/data/services/datos_demo.dart';
 import 'package:aplicacion_reserva_espacios/data/services/datos_simulados_service.dart';
 import 'package:aplicacion_reserva_espacios/domain/models/espacio.dart';
+import 'package:aplicacion_reserva_espacios/routing/rutas_app.dart';
 import 'package:aplicacion_reserva_espacios/ui/core/ui/decoracion_runica_espacio.dart';
 import 'package:aplicacion_reserva_espacios/ui/espacios/ui/espacio_detalle_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class EspacioTargeta extends StatefulWidget {
   const EspacioTargeta({super.key, required this.id});
@@ -35,7 +37,9 @@ class _EspacioTargetaState extends State<EspacioTargeta> {
 
   void _abrirDetalle(Espacio espacio) {
     Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => EspacioDetalleScreen(espacio)),
+      MaterialPageRoute<void>(
+        builder: (_) => EspacioDetalleScreen(espacioId: espacio.id),
+      ),
     );
   }
 
@@ -236,7 +240,11 @@ class _EspacioTargetaState extends State<EspacioTargeta> {
                               colorAcento: _ambarCalido,
                               rellenoFuerte: true,
                               compacto: compacto,
-                              onPressed: () => _abrirDetalle(espacio),
+                              onPressed: () => context.go(
+                                RutasApp.rutaNuevaReserva(
+                                  espacioId: espacio.id,
+                                ),
+                              ),
                             ),
                           ),
                           SizedBox(width: compacto ? 8 : 10),

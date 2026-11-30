@@ -1,687 +1,1047 @@
 import 'package:aplicacion_reserva_espacios/config/tema_app.dart';
-import 'package:aplicacion_reserva_espacios/data/repositories/disponibilidad_repository.dart';
-import 'package:aplicacion_reserva_espacios/data/repositories/espacios_repository.dart';
-import 'package:aplicacion_reserva_espacios/data/services/datos_demo.dart';
-import 'package:aplicacion_reserva_espacios/data/services/datos_simulados_service.dart';
-import 'package:aplicacion_reserva_espacios/domain/models/disponibilidad_dia.dart';
-import 'package:aplicacion_reserva_espacios/domain/models/espacio.dart';
-import 'package:aplicacion_reserva_espacios/domain/models/franja_disponibilidad.dart';
-import 'package:aplicacion_reserva_espacios/ui/core/ui/boton_accion_inferior.dart';
-import 'package:aplicacion_reserva_espacios/ui/core/ui/boton_dia.dart';
-import 'package:aplicacion_reserva_espacios/ui/core/ui/boton_franja.dart';
-import 'package:aplicacion_reserva_espacios/ui/core/ui/clave_disponibilidad.dart';
-import 'package:aplicacion_reserva_espacios/ui/core/ui/mensaje_vacio.dart';
+import 'package:aplicacion_reserva_espacios/data/models/espacio_dto.dart';
+import 'package:aplicacion_reserva_espacios/routing/rutas_app.dart';
+import 'package:aplicacion_reserva_espacios/ui/core/ui/avatar_usuario_runico.dart';
+import 'package:aplicacion_reserva_espacios/ui/core/ui/decoracion_runica_espacio.dart';
+import 'package:aplicacion_reserva_espacios/ui/reservas/view_models/nueva_reserva_viewmodel.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class NuevaReservaScreen extends StatefulWidget {
-  const NuevaReservaScreen({super.key});
+  const NuevaReservaScreen({super.key, this.espacioIdInicial});
+
+  final String? espacioIdInicial;
 
   @override
   State<NuevaReservaScreen> createState() => _NuevaReservaScreenState();
 }
 
 class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
-  static const _morado = TemaApp.acento;
-  static const _fondoSuave = TemaApp.superficieAtenuada;
-  static const _azulSuave = TemaApp.azulSuave;
-  late final _service = DatosSimuladosService(
-    espacios: espaciosDemo,
-    reservas: reservasDemo,
-    usuarios: usuariosDemo,
-    comentarios: comentariosDemo,
-    disponibilidad: disponibilidadDemo,
-  );
-  late final _espacios = EspaciosRepository(service: _service).obtenerTodos();
-  late final _disponibilidadRepository = DisponibilidadRepository(
-    service: _service,
-  );
-
-  Espacio? _espacioSeleccionado;
-  DateTime? _diaSeleccionado;
-  FranjaDisponibilidad? _franjaSeleccionada;
-  int _paso = 0;
+  late final NuevaReservaViewModel _viewModel;
+  late final TextEditingController _actividadController;
 
   @override
   void initState() {
     super.initState();
-    if (_espacios.isNotEmpty) {
-      _espacioSeleccionado = _espacios.first;
-      final dias = _diasDelEspacio(_espacioSeleccionado!);
-      if (dias.isNotEmpty) {
-        _diaSeleccionado = DateUtils.dateOnly(dias.first.fecha);
-        _franjaSeleccionada = _primeraFranjaDisponible(dias.first);
-      }
-    }
-  }
-
-  List<DisponibilidadDia> _diasDelEspacio(Espacio espacio) {
-    return _disponibilidadRepository.obtenerSieteDias(
-      espacio.id,
-      DateTime.now(),
+    _viewModel = NuevaReservaViewModel(
+      espacioIdInicial: widget.espacioIdInicial,
     );
+    _actividadController = TextEditingController(text: _viewModel.actividad);
   }
 
-  DisponibilidadDia? _diaActual(Espacio espacio) {
-    for (final dia in _diasDelEspacio(espacio)) {
-      if (_diaSeleccionado != null &&
-          DateUtils.isSameDay(dia.fecha, _diaSeleccionado)) {
-        return dia;
-      }
-    }
-    return null;
+  @override
+  void dispose() {
+    _actividadController.dispose();
+    _viewModel.dispose();
+    super.dispose();
   }
 
-  FranjaDisponibilidad? _primeraFranjaDisponible(DisponibilidadDia dia) {
-    for (final franja in dia.franja) {
-      if (franja.disponible) {
-        return franja;
-      }
-    }
-    return null;
-  }
+  Future<void> _elegirFecha() async {
+    final DateTime hoy = DateTime.now();
+    final DateTime fechaInicial = _viewModel.fechaSeleccionada.isBefore(hoy)
+        ? hoy.add(const Duration(days: 1))
+        : _viewModel.fechaSeleccionada;
 
-  void _seleccionarEspacio(Espacio espacio) {
-    final dias = _diasDelEspacio(espacio);
-    final diaConDisponibilidad = dias.cast<DisponibilidadDia?>().firstWhere(
-      (dia) => dia!.franja.any((franja) => franja.disponible),
-      orElse: () => null,
+    final DateTime? elegida = await showDatePicker(
+      context: context,
+      initialDate: fechaInicial,
+      firstDate: hoy,
+      lastDate: hoy.add(const Duration(days: 365)),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.dark(
+              primary: TemaApp.ambar,
+              onPrimary: TemaApp.fondoOscuro,
+              surface: TemaApp.superficie,
+              onSurface: TemaApp.tinta,
+            ),
+          ),
+          child: child!,
+        );
+      },
     );
-    setState(() {
-      _espacioSeleccionado = espacio;
-      _diaSeleccionado = diaConDisponibilidad == null
-          ? (dias.isEmpty ? null : DateUtils.dateOnly(dias.first.fecha))
-          : DateUtils.dateOnly(diaConDisponibilidad.fecha);
-      _franjaSeleccionada = diaConDisponibilidad == null
-          ? null
-          : _primeraFranjaDisponible(diaConDisponibilidad);
-    });
-  }
 
-  void _seleccionarDia(DisponibilidadDia dia) {
-    setState(() {
-      _diaSeleccionado = DateUtils.dateOnly(dia.fecha);
-      _franjaSeleccionada = _primeraFranjaDisponible(dia);
-    });
-  }
-
-  void _avanzar() {
-    if (_paso == 0 && _espacioSeleccionado != null) {
-      setState(() => _paso = 1);
-    } else if (_paso == 1 && _franjaSeleccionada != null) {
-      setState(() => _paso = 2);
+    if (elegida != null) {
+      _viewModel.seleccionarFecha(elegida);
     }
   }
 
-  void _volver() {
-    if (_paso > 0) {
-      setState(() => _paso -= 1);
-    } else {
-      Navigator.of(context).maybePop();
+  Future<void> _confirmarReserva() async {
+    final bool creada = await _viewModel.crearReserva();
+    if (!mounted) return;
+
+    if (creada) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Reserva sellada correctamente.')),
+      );
+      context.go(RutasApp.reservas);
     }
   }
-
-  String _precio(int centimos) =>
-      '${(centimos / 100).toStringAsFixed(2).replaceAll('.', ',')} €';
-
-  String _hora(DateTime fecha) =>
-      '${fecha.hour.toString().padLeft(2, '0')}:${fecha.minute.toString().padLeft(2, '0')}';
-
-  String _fechaCorta(DateTime fecha) {
-    const dias = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-    return '${dias[fecha.weekday - 1]} ${fecha.day}';
-  }
-
-  String _fechaLarga(DateTime fecha) {
-    const dias = [
-      'lunes',
-      'martes',
-      'miércoles',
-      'jueves',
-      'viernes',
-      'sábado',
-      'domingo',
-    ];
-    const meses = [
-      'enero',
-      'febrero',
-      'marzo',
-      'abril',
-      'mayo',
-      'junio',
-      'julio',
-      'agosto',
-      'septiembre',
-      'octubre',
-      'noviembre',
-      'diciembre',
-    ];
-    return '${dias[fecha.weekday - 1]}, ${fecha.day} de '
-        '${meses[fecha.month - 1]} de ${fecha.year}';
-  }
-
-  int _duracionEnHoras(FranjaDisponibilidad franja) =>
-      franja.fin.difference(franja.inicio).inMinutes ~/ 60;
-
-  int _totalCentimos(Espacio espacio, FranjaDisponibilidad franja) =>
-      espacio.precioHoraCentimos *
-      franja.fin.difference(franja.inicio).inMinutes ~/
-      60;
 
   @override
   Widget build(BuildContext context) {
-    final espacio = _espacioSeleccionado;
-    final habilitarAccion = switch (_paso) {
-      0 => espacio != null,
-      1 => _franjaSeleccionada != null,
-      _ => false,
-    };
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) {
+        final EspacioDto? seleccionado = _viewModel.espacioSeleccionado;
 
-    return Scaffold(
-      backgroundColor: TemaApp.fondo,
-      appBar: AppBar(
-        backgroundColor: TemaApp.fondo,
-        surfaceTintColor: Colors.transparent,
-        leading: IconButton(
-          tooltip: 'Volver',
-          onPressed: _volver,
-          icon: const Icon(Icons.arrow_back_ios_new, size: 19),
-        ),
-        title: Text(
-          _paso == 1
-              ? 'Día y hora'
-              : _paso == 2
-              ? 'Revisa tu reserva'
-              : 'Nueva reserva',
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-        ),
-      ),
-      body: Column(
-        children: [
-          _IndicadorPasos(pasoActual: _paso),
-          Expanded(
+        return Scaffold(
+          backgroundColor: TemaApp.fondoOscuro,
+          body: SafeArea(
+            bottom: false,
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
-              child: switch (_paso) {
-                0 => _contenidoEspacios(),
-                1 => _contenidoHorario(espacio),
-                _ => _contenidoResumen(espacio),
-              },
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 640),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _CabeceraNuevaReserva(
+                        onVolver: () => context.go(RutasApp.espacios),
+                      ),
+                      const SizedBox(height: 22),
+                      _BloqueEspacioTipado(
+                        espacios: _viewModel.espacios,
+                        seleccionado: seleccionado,
+                        tarifaHoraTexto:
+                            '${_viewModel.formatearEurosDesdeCentimos(_viewModel.tarifaHoraCentimos)} / h',
+                        onSeleccionar: _viewModel.seleccionarEspacio,
+                      ),
+                      const SizedBox(height: 16),
+                      _BloqueFechaYTurno(
+                        fechaTexto: _viewModel.fechaFormateada,
+                        franjas: NuevaReservaViewModel.franjasHorarias,
+                        franjaSeleccionada: _viewModel.franjaSeleccionada,
+                        onElegirFecha: _elegirFecha,
+                        onSeleccionarFranja: _viewModel.seleccionarFranja,
+                      ),
+                      const SizedBox(height: 16),
+                      _BloqueAsistentesYActividad(
+                        asistentes: _viewModel.asistentes,
+                        actividadController: _actividadController,
+                        onRestar: () => _viewModel.cambiarAsistentes(-1),
+                        onSumar: () => _viewModel.cambiarAsistentes(1),
+                        onCambiarActividad: _viewModel.cambiarActividad,
+                      ),
+                      const SizedBox(height: 16),
+                      _BloqueServiciosExtra(
+                        servicios: NuevaReservaViewModel.serviciosDisponibles,
+                        seleccionadosIds: _viewModel.serviciosSeleccionadosIds,
+                        precioServicioTexto: (s) =>
+                            _viewModel.formatearEurosDesdeCentimos(
+                              _viewModel.costeServicioCentimos(s),
+                            ),
+                        onAlternar: _viewModel.alternarServicio,
+                      ),
+                      const SizedBox(height: 16),
+                      _BloqueResumenPrecio(
+                        horas: _viewModel.horasTramo,
+                        asistentes: _viewModel.asistentes,
+                        subtotalEspacio: _viewModel.formatearEurosDesdeCentimos(
+                          _viewModel.subtotalEspacioCentimos,
+                        ),
+                        subtotalServicios: _viewModel
+                            .formatearEurosDesdeCentimos(
+                              _viewModel.subtotalServiciosCentimos,
+                            ),
+                        total: _viewModel.formatearEurosDesdeCentimos(
+                          _viewModel.precioTotalCentimos,
+                        ),
+                      ),
+                      if (_viewModel.error != null) ...[
+                        const SizedBox(height: 14),
+                        Text(
+                          _viewModel.error!,
+                          style: const TextStyle(
+                            fontFamily: TemaApp.fuente,
+                            color: TemaApp.ambar,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 24),
+                      _BotonSellarReserva(
+                        cargando: _viewModel.guardando,
+                        onPressed: _confirmarReserva,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
-          BotonAccionInferior(
-            habilitado: habilitarAccion,
-            texto: switch (_paso) {
-              0 => 'Elegir día y hora',
-              1 => 'Revisar reserva',
-              _ => 'Continuar · No disponible',
-            },
-            onPressed: _avanzar,
+        );
+      },
+    );
+  }
+}
+
+class _BloqueEspacioTipado extends StatelessWidget {
+  const _BloqueEspacioTipado({
+    required this.espacios,
+    required this.seleccionado,
+    required this.tarifaHoraTexto,
+    required this.onSeleccionar,
+  });
+
+  final List<EspacioDto> espacios;
+  final EspacioDto? seleccionado;
+  final String tarifaHoraTexto;
+  final ValueChanged<EspacioDto?> onSeleccionar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: TemaApp.superficie,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: TemaApp.borde, width: 1.2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const InsigniaRunicaEspacio(
+                color: TemaApp.azul,
+                esTiwaz: true,
+                tamano: 15,
+              ),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'ESPACIO',
+                  style: TextStyle(
+                    fontFamily: TemaApp.fuente,
+                    color: TemaApp.textoSecundario,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.1,
+                  ),
+                ),
+              ),
+              Text(
+                tarifaHoraTexto,
+                style: const TextStyle(
+                  fontFamily: TemaApp.fuente,
+                  color: TemaApp.ambar,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (espacios.isEmpty)
+            const Text(
+              'No hay espacios disponibles.',
+              style: TextStyle(
+                fontFamily: TemaApp.fuente,
+                color: TemaApp.textoSecundario,
+              ),
+            )
+          else
+            DropdownButtonFormField<EspacioDto>(
+              value: seleccionado,
+              isExpanded: true,
+              dropdownColor: TemaApp.superficie,
+              iconEnabledColor: TemaApp.ambar,
+              style: const TextStyle(
+                fontFamily: TemaApp.fuente,
+                color: TemaApp.tinta,
+                fontSize: 15,
+              ),
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: TemaApp.fondoOscuro,
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: TemaApp.borde),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(
+                    color: TemaApp.ambar,
+                    width: 1.4,
+                  ),
+                ),
+              ),
+              items: espacios
+                  .map(
+                    (EspacioDto espacio) => DropdownMenuItem<EspacioDto>(
+                      value: espacio,
+                      child: Text(
+                        espacio.nombre,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  )
+                  .toList(),
+              onChanged: onSeleccionar,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BloqueAsistentesYActividad extends StatelessWidget {
+  const _BloqueAsistentesYActividad({
+    required this.asistentes,
+    required this.actividadController,
+    required this.onRestar,
+    required this.onSumar,
+    required this.onCambiarActividad,
+  });
+
+  final int asistentes;
+  final TextEditingController actividadController;
+  final VoidCallback onRestar;
+  final VoidCallback onSumar;
+  final ValueChanged<String> onCambiarActividad;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: TemaApp.superficie,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: TemaApp.borde, width: 1.2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              InsigniaRunicaEspacio(
+                color: TemaApp.ambar,
+                esTiwaz: true,
+                tamano: 15,
+              ),
+              SizedBox(width: 8),
+              Text(
+                'PERSONAS Y ACTIVIDAD',
+                style: TextStyle(
+                  fontFamily: TemaApp.fuente,
+                  color: TemaApp.textoSecundario,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.1,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Número de personas',
+                  style: TextStyle(
+                    fontFamily: TemaApp.fuente,
+                    color: TemaApp.tinta,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              _BotonPasoNumero(icon: Icons.remove, onTap: onRestar),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Text(
+                  '$asistentes',
+                  style: const TextStyle(
+                    fontFamily: TemaApp.fuente,
+                    color: TemaApp.ambar,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              _BotonPasoNumero(icon: Icons.add, onTap: onSumar),
+            ],
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            controller: actividadController,
+            onChanged: onCambiarActividad,
+            style: const TextStyle(
+              fontFamily: TemaApp.fuente,
+              color: TemaApp.tinta,
+              fontSize: 14,
+            ),
+            decoration: InputDecoration(
+              hintText: 'Actividad (ej. Reunión de clan, ensayo...)',
+              hintStyle: const TextStyle(
+                fontFamily: TemaApp.fuente,
+                color: TemaApp.textoSecundario,
+                fontSize: 13,
+              ),
+              filled: true,
+              fillColor: TemaApp.fondoOscuro,
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: TemaApp.borde),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: TemaApp.ambar, width: 1.4),
+              ),
+            ),
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _contenidoEspacios() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+class _BotonPasoNumero extends StatelessWidget {
+  const _BotonPasoNumero({required this.icon, required this.onTap});
+
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: TemaApp.fondoOscuro,
+      borderRadius: BorderRadius.circular(10),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          width: 36,
+          height: 36,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: TemaApp.borde),
+          ),
+          child: Icon(icon, color: TemaApp.ambar, size: 18),
+        ),
+      ),
+    );
+  }
+}
+
+class _BloqueServiciosExtra extends StatelessWidget {
+  const _BloqueServiciosExtra({
+    required this.servicios,
+    required this.seleccionadosIds,
+    required this.precioServicioTexto,
+    required this.onAlternar,
+  });
+
+  final List<ServicioExtraOpcion> servicios;
+  final Set<String> seleccionadosIds;
+  final String Function(ServicioExtraOpcion) precioServicioTexto;
+  final ValueChanged<String> onAlternar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: TemaApp.superficie,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: TemaApp.borde, width: 1.2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              InsigniaRunicaEspacio(
+                color: TemaApp.azul,
+                esTiwaz: false,
+                tamano: 15,
+              ),
+              SizedBox(width: 8),
+              Text(
+                'SERVICIOS EXTRA',
+                style: TextStyle(
+                  fontFamily: TemaApp.fuente,
+                  color: TemaApp.textoSecundario,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.1,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ...servicios.map((servicio) {
+            final bool marcada = seleccionadosIds.contains(servicio.id);
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Material(
+                color: marcada ? TemaApp.fondoOscuro : TemaApp.superficie,
+                borderRadius: BorderRadius.circular(12),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => onAlternar(servicio.id),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: marcada ? TemaApp.ambar : TemaApp.borde,
+                        width: marcada ? 1.4 : 1.0,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          marcada
+                              ? Icons.check_box
+                              : Icons.check_box_outline_blank,
+                          color: marcada
+                              ? TemaApp.ambar
+                              : TemaApp.textoSecundario,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            servicio.nombre,
+                            style: TextStyle(
+                              fontFamily: TemaApp.fuente,
+                              color: marcada ? TemaApp.tinta : TemaApp.tinta,
+                              fontSize: 13,
+                              fontWeight: marcada
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          precioServicioTexto(servicio),
+                          style: const TextStyle(
+                            fontFamily: TemaApp.fuente,
+                            color: TemaApp.ambar,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+}
+
+class _BloqueResumenPrecio extends StatelessWidget {
+  const _BloqueResumenPrecio({
+    required this.horas,
+    required this.asistentes,
+    required this.subtotalEspacio,
+    required this.subtotalServicios,
+    required this.total,
+  });
+
+  final int horas;
+  final int asistentes;
+  final String subtotalEspacio;
+  final String subtotalServicios;
+  final String total;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: TemaApp.superficie,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: TemaApp.borde, width: 1.2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'RESUMEN DE COSTE',
+            style: TextStyle(
+              fontFamily: TemaApp.fuente,
+              color: TemaApp.textoSecundario,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.1,
+            ),
+          ),
+          const SizedBox(height: 12),
+          _FilaResumen(etiqueta: 'Espacio ($horas h)', valor: subtotalEspacio),
+          const SizedBox(height: 6),
+          _FilaResumen(
+            etiqueta: 'Servicios extra ($asistentes pers.)',
+            valor: subtotalServicios,
+          ),
+          const Divider(color: TemaApp.borde, height: 20),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'TOTAL',
+                  style: TextStyle(
+                    fontFamily: TemaApp.fuente,
+                    color: TemaApp.tinta,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+              ),
+              Text(
+                total,
+                style: const TextStyle(
+                  fontFamily: TemaApp.fuente,
+                  color: TemaApp.ambar,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FilaResumen extends StatelessWidget {
+  const _FilaResumen({required this.etiqueta, required this.valor});
+
+  final String etiqueta;
+  final String valor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
       children: [
-        const Text(
-          'Elige tu sala',
-          style: TextStyle(fontSize: 25, fontWeight: FontWeight.w700),
+        Expanded(
+          child: Text(
+            etiqueta,
+            style: const TextStyle(
+              fontFamily: TemaApp.fuente,
+              color: TemaApp.textoSecundario,
+              fontSize: 13,
+            ),
+          ),
         ),
-        const SizedBox(height: 8),
-        const Text(
-          'Selecciona el espacio que mejor encaja con tu plan.',
-          style: TextStyle(color: TemaApp.textoSecundario),
+        Text(
+          valor,
+          style: const TextStyle(
+            fontFamily: TemaApp.fuente,
+            color: TemaApp.tinta,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
         ),
-        const SizedBox(height: 18),
-        if (_espacios.isEmpty)
-          const MensajeVacio(
-            icono: Icons.meeting_room_outlined,
-            mensaje: 'No hay espacios disponibles para reservar.',
-          )
-        else
-          ..._espacios.map(_tarjetaEspacio),
       ],
     );
   }
+}
 
-  Widget _tarjetaEspacio(Espacio espacio) {
-    final seleccionado = espacio.id == _espacioSeleccionado?.id;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      color: seleccionado ? _azulSuave : _fondoSuave,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: seleccionado ? _morado : Colors.transparent,
-          width: 1.5,
+class _CabeceraNuevaReserva extends StatelessWidget {
+  const _CabeceraNuevaReserva({required this.onVolver});
+
+  final VoidCallback onVolver;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Material(
+          color: TemaApp.superficie,
+          borderRadius: BorderRadius.circular(12),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onVolver,
+            child: Container(
+              width: 42,
+              height: 42,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: TemaApp.borde),
+              ),
+              child: const Icon(
+                Icons.arrow_back,
+                color: TemaApp.tinta,
+                size: 20,
+              ),
+            ),
+          ),
         ),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => _seleccionarEspacio(espacio),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
+        const SizedBox(width: 12),
+        const InsigniaRunicaEspacio(
+          color: TemaApp.ambar,
+          esTiwaz: true,
+          tamano: 22,
+        ),
+        const SizedBox(width: 10),
+        const Expanded(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                seleccionado
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_off,
-                color: seleccionado ? _morado : TemaApp.textoSecundario,
-                size: 22,
+              Text(
+                'NUEVA RESERVA',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: TemaApp.fuente,
+                  color: TemaApp.tinta,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.0,
+                ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              Text(
+                'Selecciona espacio, fecha y turno',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: TemaApp.fuente,
+                  color: TemaApp.textoSecundario,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        const AvatarUsuarioRunico(),
+      ],
+    );
+  }
+}
+
+class _BloqueEspacio extends StatelessWidget {
+  const _BloqueEspacio({
+    required this.espacios,
+    required this.seleccionado,
+    required this.nombreEspacio,
+    required this.precioEspacio,
+    required this.onSeleccionar,
+  });
+
+  final List<EspacioDto> espacios;
+  final EspacioDto? seleccionado;
+  final String Function(EspacioDto) nombreEspacio;
+  final String Function(EspacioDto) precioEspacio;
+  final ValueChanged<EspacioDto> onSeleccionar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: TemaApp.superficie,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: TemaApp.borde, width: 1.2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const InsigniaRunicaEspacio(
+                color: TemaApp.azul,
+                esTiwaz: true,
+                tamano: 15,
+              ),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'ESPACIO',
+                  style: TextStyle(
+                    fontFamily: TemaApp.fuente,
+                    color: TemaApp.textoSecundario,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.1,
+                  ),
+                ),
+              ),
+              if (seleccionado != null)
+                Text(
+                  precioEspacio(seleccionado!),
+                  style: const TextStyle(
+                    fontFamily: TemaApp.fuente,
+                    color: TemaApp.ambar,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (espacios.isEmpty)
+            const Text(
+              'No hay espacios disponibles.',
+              style: TextStyle(
+                fontFamily: TemaApp.fuente,
+                color: TemaApp.textoSecundario,
+              ),
+            )
+          else
+            DropdownButtonFormField<EspacioDto>(
+              initialValue: seleccionado,
+              isExpanded: true,
+              dropdownColor: TemaApp.superficie,
+              iconEnabledColor: TemaApp.ambar,
+              style: const TextStyle(
+                fontFamily: TemaApp.fuente,
+                color: TemaApp.tinta,
+                fontSize: 15,
+              ),
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: TemaApp.fondoOscuro,
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: TemaApp.borde),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(
+                    color: TemaApp.ambar,
+                    width: 1.4,
+                  ),
+                ),
+              ),
+              items: espacios
+                  .map(
+                    (EspacioDto espacio) => DropdownMenuItem<EspacioDto>(
+                      value: espacio,
+                      child: Text(
+                        nombreEspacio(espacio),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (EspacioDto? valor) {
+                if (valor != null) onSeleccionar(valor);
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BloqueFechaYTurno extends StatelessWidget {
+  const _BloqueFechaYTurno({
+    required this.fechaTexto,
+    required this.franjas,
+    required this.franjaSeleccionada,
+    required this.onElegirFecha,
+    required this.onSeleccionarFranja,
+  });
+
+  final String fechaTexto;
+  final List<String> franjas;
+  final String franjaSeleccionada;
+  final VoidCallback onElegirFecha;
+  final ValueChanged<String> onSeleccionarFranja;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: TemaApp.superficie,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: TemaApp.borde, width: 1.2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              InsigniaRunicaEspacio(
+                color: TemaApp.ambar,
+                esTiwaz: false,
+                tamano: 15,
+              ),
+              SizedBox(width: 8),
+              Text(
+                'FECHA Y HORARIO',
+                style: TextStyle(
+                  fontFamily: TemaApp.fuente,
+                  color: TemaApp.textoSecundario,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.1,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Material(
+            color: TemaApp.fondoOscuro,
+            borderRadius: BorderRadius.circular(12),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onElegirFecha,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: TemaApp.borde),
+                ),
+                child: Row(
                   children: [
-                    Text(
-                      espacio.nombre,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
+                    const Icon(
+                      Icons.calendar_today,
+                      size: 18,
+                      color: TemaApp.ambar,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        fechaTexto,
+                        style: const TextStyle(
+                          fontFamily: TemaApp.fuente,
+                          color: TemaApp.tinta,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 5),
-                    Text(
-                      'Hasta ${espacio.aforo} personas · '
-                      '${espacio.actividades.join(' · ')}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: TemaApp.textoSecundario,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${_precio(espacio.precioHoraCentimos)} / hora',
-                      style: const TextStyle(
-                        color: _morado,
+                    const Text(
+                      'Cambiar',
+                      style: TextStyle(
+                        fontFamily: TemaApp.fuente,
+                        color: TemaApp.ambar,
+                        fontSize: 13,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
                 ),
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _contenidoHorario(Espacio? espacio) {
-    if (espacio == null) {
-      return const MensajeVacio(
-        icono: Icons.meeting_room_outlined,
-        mensaje: 'Elige un espacio para consultar sus horarios.',
-      );
-    }
-
-    final dias = _diasDelEspacio(espacio);
-    final dia = _diaSeleccionado == null ? null : _diaActual(espacio);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '${espacio.nombre} · Hasta ${espacio.aforo} personas',
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          '${_precio(espacio.precioHoraCentimos)} por hora',
-          style: const TextStyle(color: TemaApp.textoSecundario, fontSize: 13),
-        ),
-        const SizedBox(height: 20),
-        const Text(
-          'Elige día y hora',
-          style: TextStyle(fontSize: 25, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 18),
-        if (dias.isEmpty)
-          const MensajeVacio(
-            icono: Icons.calendar_month_outlined,
-            mensaje: 'Todavía no hay fechas disponibles para este espacio.',
-          )
-        else ...[
-          Text(
-            _mesYAnyo(dias.first.fecha),
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 66,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: dias.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                final fecha = dias[index];
-                final seleccionado =
-                    _diaSeleccionado != null &&
-                    DateUtils.isSameDay(fecha.fecha, _diaSeleccionado);
-                final tieneDisponibilidad = fecha.franja.any(
-                  (franja) => franja.disponible,
-                );
-                return BotonDia(
-                  etiqueta: _fechaCorta(fecha.fecha),
-                  seleccionado: seleccionado,
-                  disponible: tieneDisponibilidad,
-                  onPressed: () => _seleccionarDia(fecha),
-                );
-              },
             ),
           ),
-          const SizedBox(height: 22),
-          const Text(
-            'Franjas disponibles',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 12),
-          if (dia == null || dia.franja.isEmpty)
-            const MensajeVacio(
-              icono: Icons.schedule_outlined,
-              mensaje: 'No hay franjas cargadas para este día.',
-            )
-          else
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: dia.franja
-                  .map((franja) => _botonFranja(franja))
-                  .toList(),
-            ),
-          const SizedBox(height: 14),
-          const Wrap(
-            spacing: 16,
-            runSpacing: 8,
-            children: [
-              ClaveDisponibilidad(
-                color: Colors.white,
-                borde: Color(0xFFE5E3E8),
-                etiqueta: 'Libre',
-              ),
-              ClaveDisponibilidad(
-                color: Color(0xFFF1F0F2),
-                etiqueta: 'Ocupada',
-              ),
-              ClaveDisponibilidad(color: _morado, etiqueta: 'Seleccionada'),
-            ],
-          ),
-        ],
-      ],
-    );
-  }
-
-  String _mesYAnyo(DateTime fecha) {
-    const meses = [
-      'Enero',
-      'Febrero',
-      'Marzo',
-      'Abril',
-      'Mayo',
-      'Junio',
-      'Julio',
-      'Agosto',
-      'Septiembre',
-      'Octubre',
-      'Noviembre',
-      'Diciembre',
-    ];
-    return '${meses[fecha.month - 1]} ${fecha.year}';
-  }
-
-  Widget _botonFranja(FranjaDisponibilidad franja) {
-    final seleccionada = identical(franja, _franjaSeleccionada);
-    final etiqueta = '${_hora(franja.inicio)}–${_hora(franja.fin)}';
-
-    return BotonFranja(
-      ancho: (MediaQuery.sizeOf(context).width - 50) / 2,
-      etiqueta: etiqueta,
-      seleccionada: seleccionada,
-      disponible: franja.disponible,
-      onPressed: () => setState(() => _franjaSeleccionada = franja),
-    );
-  }
-
-  Widget _contenidoResumen(Espacio? espacio) {
-    final franja = _franjaSeleccionada;
-    final dia = _diaSeleccionado;
-    if (espacio == null || franja == null || dia == null) {
-      return const MensajeVacio(
-        icono: Icons.event_busy_outlined,
-        mensaje: 'Selecciona un espacio y un horario disponible.',
-      );
-    }
-
-    final horas = _duracionEnHoras(franja);
-    final total = _totalCentimos(espacio, franja);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Paso 3 de 3 · Resumen de demostración',
-          style: TextStyle(color: TemaApp.textoSecundario, fontSize: 12),
-        ),
-        const SizedBox(height: 14),
-        const _IlustracionReserva(),
-        const SizedBox(height: 16),
-        const Text(
-          'Tu reserva, de un vistazo.',
-          style: TextStyle(fontSize: 23, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 22),
-        Text(
-          espacio.nombre,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          _fechaLarga(dia),
-          style: const TextStyle(color: TemaApp.textoSecundario),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          '${_hora(franja.inicio)}–${_hora(franja.fin)} · $horas '
-          '${horas == 1 ? 'hora' : 'horas'}',
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 7),
-        Text(
-          'Hasta ${espacio.aforo} personas · ${espacio.actividades.join(' · ')}',
-          style: const TextStyle(color: TemaApp.textoSecundario, fontSize: 13),
-        ),
-        const SizedBox(height: 22),
-        _filaPrecio(
-          'Uso del espacio · $horas ${horas == 1 ? 'hora' : 'horas'}',
-          _precio(total),
-        ),
-        const Divider(height: 24),
-        _filaPrecio('Total', _precio(total), negrita: true),
-        const SizedBox(height: 20),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: _fondoSuave,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Esta reserva es una vista previa.',
-                style: TextStyle(color: _morado, fontWeight: FontWeight.w600),
-              ),
-              SizedBox(height: 5),
-              Text(
-                'No se creará una reserva ni se realizará ningún cobro.',
-                style: TextStyle(color: TemaApp.textoSecundario, fontSize: 12),
-              ),
-            ],
-          ),
-        ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            onPressed: () => setState(() => _paso = 1),
-            child: const Text('Cambiar fecha u horario'),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _filaPrecio(String etiqueta, String precio, {bool negrita = false}) {
-    final estilo = TextStyle(
-      fontWeight: negrita ? FontWeight.w700 : FontWeight.w400,
-      fontSize: negrita ? 16 : 14,
-    );
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Expanded(child: Text(etiqueta, style: estilo)),
-        const SizedBox(width: 12),
-        Text(precio, style: estilo),
-      ],
-    );
-  }
-}
-
-class _IndicadorPasos extends StatelessWidget {
-  const _IndicadorPasos({required this.pasoActual});
-
-  final int pasoActual;
-
-  @override
-  Widget build(BuildContext context) {
-    const etiquetas = ['Sala', 'Horario', 'Resumen'];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-      child: Row(
-        children: [
-          for (var i = 0; i < etiquetas.length; i++) ...[
-            if (i > 0)
-              Expanded(
-                child: Container(
-                  height: 1,
-                  color: i <= pasoActual
-                      ? _NuevaReservaScreenState._morado
-                      : TemaApp.borde,
-                ),
-              ),
-            _PasoEtiqueta(
-              etiqueta: '${i + 1}. ${etiquetas[i]}',
-              activo: i == pasoActual,
-              completado: i < pasoActual,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _PasoEtiqueta extends StatelessWidget {
-  const _PasoEtiqueta({
-    required this.etiqueta,
-    required this.activo,
-    required this.completado,
-  });
-
-  final String etiqueta;
-  final bool activo;
-  final bool completado;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = activo || completado
-        ? _NuevaReservaScreenState._morado
-        : TemaApp.textoSecundario;
-    return Text(
-      etiqueta,
-      style: TextStyle(
-        color: color,
-        fontSize: 12,
-        fontWeight: activo ? FontWeight.w700 : FontWeight.w400,
-      ),
-    );
-  }
-}
-
-class _IlustracionReserva extends StatelessWidget {
-  const _IlustracionReserva();
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Ilustración decorativa de una sala reservada',
-      child: Container(
-        height: 128,
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: const Color(0xFFF1EEE8),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Positioned(
-              left: 28,
-              top: 15,
-              child: Container(
-                width: 58,
-                height: 94,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE2DCF2),
-                  border: Border.all(color: Colors.white, width: 4),
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(32),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: franjas.map((franja) {
+              final bool activa = franja == franjaSeleccionada;
+              final Color bordeColor = activa ? TemaApp.ambar : TemaApp.borde;
+              return Material(
+                color: activa ? TemaApp.fondoOscuro : TemaApp.superficie,
+                borderRadius: BorderRadius.circular(12),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => onSeleccionarFranja(franja),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: bordeColor,
+                        width: activa ? 1.4 : 1.0,
+                      ),
+                    ),
+                    child: Text(
+                      franja,
+                      style: TextStyle(
+                        fontFamily: TemaApp.fuente,
+                        color: activa ? TemaApp.ambar : TemaApp.tinta,
+                        fontSize: 13,
+                        fontWeight: activa ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
                   ),
                 ),
-                child: const Icon(
-                  Icons.window_outlined,
-                  color: Color(0xFF927CC6),
-                  size: 42,
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BotonSellarReserva extends StatelessWidget {
+  const _BotonSellarReserva({required this.cargando, required this.onPressed});
+
+  final bool cargando;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: Material(
+        color: TemaApp.superficie,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: cargando ? null : onPressed,
+          splashColor: TemaApp.ambar.withValues(alpha: 0.2),
+          highlightColor: TemaApp.ambar.withValues(alpha: 0.08),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 15),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: TemaApp.ambar.withValues(alpha: 0.85),
+                width: 1.4,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: TemaApp.ambar.withValues(alpha: 0.14),
+                  blurRadius: 14,
                 ),
-              ),
+              ],
             ),
-            const Positioned(
-              right: 68,
-              top: 20,
-              child: Icon(
-                Icons.landscape_outlined,
-                size: 72,
-                color: Color(0xFFC9C6AE),
-              ),
+            child: Center(
+              child: cargando
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: TemaApp.ambar,
+                      ),
+                    )
+                  : const Text(
+                      'Confirmar reserva',
+                      style: TextStyle(
+                        fontFamily: TemaApp.fuente,
+                        color: TemaApp.ambar,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
             ),
-            Positioned(
-              bottom: 17,
-              child: Container(
-                width: 128,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF786F64),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-            ),
-            const Positioned(
-              right: 28,
-              bottom: 20,
-              child: Icon(
-                Icons.spa_outlined,
-                size: 43,
-                color: Color(0xFF7C9479),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

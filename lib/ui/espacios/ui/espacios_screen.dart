@@ -1,7 +1,6 @@
 import 'package:aplicacion_reserva_espacios/ui/acceso/view_models/espacios_viewmodel.dart';
-import 'package:aplicacion_reserva_espacios/ui/core/ui/barraNavegacion.dart';
 import 'package:aplicacion_reserva_espacios/ui/core/ui/decoracion_runica_espacio.dart';
-import 'package:aplicacion_reserva_espacios/ui/core/ui/espacio_targeta.dart';
+import 'package:aplicacion_reserva_espacios/ui/core/ui/tarjeta_espacio_runica.dart';
 import 'package:flutter/material.dart';
 
 class EspaciosScreen extends StatefulWidget {
@@ -118,7 +117,11 @@ class _EspaciosScreenState extends State<EspaciosScreen> {
             separatorBuilder: (_, _) => const SizedBox(height: separacion),
             itemBuilder: (context, index) {
               final espacio = espacios[index];
-              return EspacioTargeta(id: espacio.id);
+              return TarjetaEspacioRunica(
+                espacioId: espacio.id.toString(),
+                nombre: espacio.nombre,
+                precioTexto: "",
+              );
             },
           );
         }
@@ -139,7 +142,12 @@ class _EspaciosScreenState extends State<EspaciosScreen> {
           itemCount: espacios.length,
           itemBuilder: (context, index) {
             final espacio = espacios[index];
-            return EspacioTargeta(id: espacio.id);
+            return TarjetaEspacioRunica(
+              espacioId: espacio.id.toString(),
+              nombre: espacio.nombre,
+              precioTexto: '${espacio.precioHora} € / turno', // Ajusta al campo de precio de tu modelo
+              subtitulo: espacio.descripcion,
+            );
           },
         );
       },
