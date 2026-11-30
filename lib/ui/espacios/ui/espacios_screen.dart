@@ -57,7 +57,7 @@ class _EspaciosScreenState extends State<EspaciosScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: const SafeArea(top: false, child: Barranavegacion()),
+
       body: DecoratedBox(
         decoration: const BoxDecoration(
           gradient: LinearGradient(

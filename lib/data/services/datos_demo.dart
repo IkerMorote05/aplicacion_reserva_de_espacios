@@ -114,9 +114,30 @@ const e6_limpieza = ServicioExtraDto(
 );
 
 const usuariosDemo = <UsuarioDto>[
-  UsuarioDto(id: 'u1', nombre: 'Alex Lopez', correo: 'alex@example.com'),
-  UsuarioDto(id: 'u2', nombre: 'Cris Marin', correo: 'cris@example.com'),
-  UsuarioDto(id: 'u3', nombre: 'Sam Roca', correo: 'sam@example.com'),
+  UsuarioDto(
+    id: 'u1',
+    nombre: 'Alex Lopez',
+    correo: 'alex@example.com',
+    contrasena: "123456",
+  ),
+  UsuarioDto(
+    id: 'u2',
+    nombre: 'Cris Marin',
+    correo: 'cris@example.com',
+    contrasena: "123456",
+  ),
+  UsuarioDto(
+    id: 'u3',
+    nombre: 'Sam Roca',
+    correo: 'sam@example.com',
+    contrasena: "123456",
+  ),
+  UsuarioDto(
+    id: 'u4',
+    nombre: 'Iker M',
+    correo: 'iker@prueba.com',
+    contrasena: "123456",
+  ),
 ];
 
 const espaciosDemo = <EspacioDto>[

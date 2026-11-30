@@ -37,6 +37,9 @@ class HomeViewModel extends ChangeNotifier {
 
   String get consulta => _consulta;
   String get categoriaSeleccionada => _categoriaSeleccionada;
+  String iniciales() {
+    return usuario?.nombre.indexOf(0 as Pattern) as String;
+  }
 
   void cargar() {
     _todos = _repository.obtenerTodos();

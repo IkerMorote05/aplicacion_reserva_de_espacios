@@ -2,13 +2,16 @@ import 'package:aplicacion_reserva_espacios/config/tema_app.dart';
 import 'package:aplicacion_reserva_espacios/data/repositories/usuarios_repository.dart';
 import 'package:aplicacion_reserva_espacios/data/services/datos_demo.dart';
 import 'package:aplicacion_reserva_espacios/data/services/datos_simulados_service.dart';
-import 'package:aplicacion_reserva_espacios/ui/acceso/ui/homePantalla.dart';
+import 'package:aplicacion_reserva_espacios/routing/rutas_app.dart';
 import 'package:aplicacion_reserva_espacios/ui/acceso/ui/registro_screen.dart';
+import 'package:aplicacion_reserva_espacios/ui/acceso/view_models/auth_viewmodel.dart';
 import 'package:aplicacion_reserva_espacios/ui/core/ui/boton_decorado_runico.dart';
+import 'package:aplicacion_reserva_espacios/ui/core/ui/boton_invitado_runico.dart';
 import 'package:aplicacion_reserva_espacios/ui/core/ui/boton_responsive_runico.dart';
 import 'package:aplicacion_reserva_espacios/ui/core/ui/campo_input_runico.dart';
 import 'package:aplicacion_reserva_espacios/ui/core/ui/titulo_login_runico.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -19,8 +22,8 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _nombreController = TextEditingController();
   final _correoController = TextEditingController();
+  final _contrasenaController = TextEditingController();
   String? _error;
 
   late final _service = DatosSimuladosService(
@@ -31,47 +34,74 @@ class _LoginScreenState extends State<LoginScreen> {
     disponibilidad: disponibilidadDemo,
   );
   late final _usuarios = UsuariosRepository(service: _service);
+  final AuthViewModel _viewModel = AuthViewModel();
+
+  @override
+  void initState() {
+    super.initState();
+    _viewModel.addListener(_onViewModelChanged);
+  }
+
+  void _onViewModelChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
 
   @override
   void dispose() {
-    _nombreController.dispose();
+    _viewModel.removeListener(_onViewModelChanged);
+    _viewModel.dispose();
     _correoController.dispose();
+    _contrasenaController.dispose();
     super.dispose();
   }
 
-  void _iniciarSesion() {
-    if (!_formKey.currentState!.validate()) {
+  Future<void> _iniciarSesion() async {
+    final String correo = _correoController.text.trim();
+    final String contrasena = _contrasenaController.text.trim();
+
+    if (correo.isEmpty || contrasena.isEmpty) {
+      setState(() {
+        _error = 'Introduce tu correo y contraseña.';
+      });
       return;
     }
 
-    final usuario = _usuarios.obtenerUsuario(
-      _nombreController.text,
-      _correoController.text.trim(),
+    // Si tu repositorio exige nombre, puedes buscar directamente por correo
+    // o pasar el nombre si tienes un campo para él.
+    final bool ok = await _viewModel.iniciarSesion(
+      correo: correo,
+      contrasena: contrasena,
     );
 
-    setState(() {
-      _error = usuario == null
-          ? 'El nombre y el correo no coinciden con ningún usuario de prueba.'
-          : null;
-    });
+    if (!mounted) return;
 
-    if (usuario != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Inicio de sesión correcto. Hola, ${usuario.nombre}.'),
-        ),
-      );
-      Navigator.of(context).pushReplacement<void, void>(
-        MaterialPageRoute<void>(
-          builder: (context) => Homepantalla(usuario: usuario),
-        ),
-      );
+    if (!ok) {
+      setState(() {
+        _error =
+            _viewModel.error ??
+            'No se pudo iniciar sesión con esas credenciales.';
+      });
+      return;
     }
+
+    setState(() => _error = null);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Inicio de sesión correcto. Hola, ${_viewModel.usuarioActual?.nombre ?? correo}.',
+        ),
+      ),
+    );
+    context.go(RutasApp.home);
   }
 
-  void _limpiarError() {
-    if (_error != null) {
-      setState(() => _error = null);
+  void _entrarInvitado() {
+    setState(() => _error = null);
+    _viewModel.entrarComoInvitado();
+    if (mounted) {
+      context.go(RutasApp.home);
     }
   }
 
@@ -82,8 +112,8 @@ class _LoginScreenState extends State<LoginScreen> {
         title: const Text(
           'Inicio de sesión',
           style: TextStyle(fontWeight: FontWeight.bold, color: TemaApp.tinta),
-          textAlign: TextAlign.center,
         ),
+        centerTitle: true,
         backgroundColor: TemaApp.fondo,
       ),
       body: SafeArea(
@@ -108,126 +138,82 @@ class _LoginScreenState extends State<LoginScreen> {
                       fit: BoxFit.contain,
                     ),
                   ),
-                  TituloLoginRunico(
-                    titulo: "El mismisimo valhalla te espera",
-                    subtitulo: "Tu seleccion de lugares te espera",
+                  const TituloLoginRunico(
+                    titulo: 'El mismisimo valhalla te espera',
+                    subtitulo: 'Tu seleccion de lugares te espera',
                   ),
-                  SizedBox(height: 10),
-                  Text(
-                    "Encuentra tu lugar para disfrutar",
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Encuentra tu lugar para disfrutar',
                     style: TextStyle(
                       fontSize: 16,
                       color: TemaApp.textoSecundario,
                     ),
                   ),
-                  SizedBox(height: 16),
+                  const SizedBox(height: 16),
                   CampoInputRunico(
                     etiqueta: 'Correo o usuario',
+                    onChanged: (_) {
+                      if (_error != null) setState(() => _error = null);
+                    },
                     pista: 'nombre@dominio.com',
                     icono: Icons.person_outline,
+                    controlador: _correoController,
                     teclado: TextInputType.emailAddress,
                   ),
-                  // TextFormField(
-                  //   controller: _nombreController,
-                  //   decoration: const InputDecoration(
-                  //     labelText: 'Nombre',
-                  //     floatingLabelBehavior: FloatingLabelBehavior.always,
-                  //     prefixIcon: Icon(Icons.person_outline),
-                  //     filled: true,
-                  //     border: OutlineInputBorder(),
-                  //   ),
-                  //   textCapitalization: TextCapitalization.words,
-                  //   validator: (valor) {
-                  //     if (valor == null || valor.trim().isEmpty) {
-                  //       return 'El nombre es obligatorio.';
-                  //     }
-                  //     if (valor.trim().length < 2) {
-                  //       return 'Introduce al menos dos caracteres.';
-                  //     }
-                  //     return null;
-                  //   },
-                  //   onChanged: (_) => _limpiarError(),
-                  // ),
                   const SizedBox(height: 16),
-                  // TextFormField(
-                  //   controller: _correoController,
-                  //   decoration: const InputDecoration(
-                  //     labelText: 'Correo',
-                  //     floatingLabelBehavior: FloatingLabelBehavior.always,
-                  //     prefixIcon: Icon(Icons.email_outlined),
-                  //     filled: true,
-                  //     border: OutlineInputBorder(),
-                  //   ),
-                  //   keyboardType: TextInputType.emailAddress,
-                  //   validator: (valor) {
-                  //     final correo = (valor ?? '').trim();
-                  //     if (correo.isEmpty) {
-                  //       return 'El correo es obligatorio.';
-                  //     }
-                  //     if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
-                  //         .hasMatch(correo)) {
-                  //       return 'Introduce un correo con formato nombre@dominio.ext.';
-                  //     }
-                  //     return null;
-                  //   },
-                  //   onChanged: (_) => _limpiarError(),
-                  // ),
-                  // if (_error != null) ...[
-                  //   const SizedBox(height: 16),
-                  //   Text(
-                  //     _error!,
-                  //     style: TextStyle(
-                  //       color: Theme.of(context).colorScheme.error,
-                  //     ),
-                  //     textAlign: TextAlign.center,
-                  //   ),
-                  // ],
                   CampoInputRunico(
                     etiqueta: 'Contraseña',
+                    onChanged: (_) {
+                      if (_error != null) setState(() => _error = null);
+                    },
                     pista: '••••••••',
                     icono: Icons.lock_outline,
                     obscureText: true,
-                    colorAcento: Color(0xfff59e0b), // Acento cálido opcional
+                    colorAcento: const Color(0xfff59e0b),
+                    controlador: _contrasenaController,
+                    teclado: TextInputType.visiblePassword,
                   ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      _error!,
+                      style: const TextStyle(
+                        color: Color(0xfff59e0b),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 24),
-
                   BotonDecoradoRunico(
-                    texto: "Iniciar sesion",
+                    texto: 'Iniciar sesion',
                     onPressed: _iniciarSesion,
                   ),
-
                   const SizedBox(height: 22),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Expanded(
                         child: BotonRunicoResponsive(
-                          texto: "Crear cuenta",
+                          texto: 'Crear cuenta',
                           icono: Icons.person_add,
                           variante: VarianteBotonRunico.secundario,
                           colorBrillo: const Color(0xfff59e0b),
                           onPressed: () {
                             Navigator.of(context).pushReplacement<void, void>(
                               MaterialPageRoute<void>(
-                                builder: (context) => RegistroScreen(),
+                                builder: (context) => const RegistroScreen(),
                               ),
                             );
                           },
                         ),
                       ),
+                      const SizedBox(width: 10),
                       Expanded(
-                        child: BotonRunicoResponsive(
-                          texto: "Iniciar sin cuenta",
-                          icono: Icons.person_outline,
-                          variante: VarianteBotonRunico.secundario,
-                          colorBrillo: const Color(0xfff59e0b),
-                          onPressed: () {
-                            Navigator.of(context).pushReplacement<void, void>(
-                              MaterialPageRoute<void>(
-                                builder: (context) => Homepantalla(),
-                              ),
-                            );
-                          },
+                        child: BotonInvitadoRunico(
+                          cargando: _viewModel.cargando,
+                          onPressed: _entrarInvitado,
                         ),
                       ),
                     ],

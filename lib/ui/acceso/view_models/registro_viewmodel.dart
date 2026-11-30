@@ -111,6 +111,7 @@ class RegistroViewmodel extends ChangeNotifier {
       id: 'registro-demo-${DateTime.now().microsecondsSinceEpoch}',
       nombre: nombre.trim(),
       correo: correoNormalizado,
+      contrasena: contrasena,
     );
     notifyListeners();
     return usuario;

@@ -17,7 +17,12 @@ class UsuariosRepository {
   List<Usuario> obtenerTodos() => _usuarios;
 
   static Usuario _aDominio(UsuarioDto dto) {
-    return Usuario(nombre: dto.nombre, correo: dto.correo, id: dto.id);
+    return Usuario(
+      nombre: dto.nombre,
+      correo: dto.correo,
+      contrasena: dto.contrasena,
+      id: dto.id,
+    );
   }
 
   Usuario? obtenerPorId(String id) {
@@ -31,11 +36,12 @@ class UsuariosRepository {
     return null;
   }
 
-  Usuario? obtenerUsuario(String nombre, String correo) {
+  Usuario? obtenerUsuario(String? nombre, String correo, String contrasena) {
     List<Usuario> usuarios = _usuarios;
     for (int i = 0; i < usuarios.length; i++) {
       Usuario act = usuarios[i];
-      if (act.nombre == nombre && act.correo == correo) {
+      if (act.nombre == nombre ||
+          act.correo == correo && act.contrasena == contrasena) {
         return act;
       }
     }

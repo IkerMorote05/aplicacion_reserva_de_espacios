@@ -2,14 +2,12 @@ import 'package:aplicacion_reserva_espacios/config/tema_app.dart';
 import 'package:aplicacion_reserva_espacios/data/repositories/espacios_repository.dart';
 import 'package:aplicacion_reserva_espacios/data/services/datos_demo.dart';
 import 'package:aplicacion_reserva_espacios/data/services/datos_simulados_service.dart';
-import 'package:aplicacion_reserva_espacios/domain/models/espacio.dart';
+//import 'package:aplicacion_reserva_espacios/domain/models/espacio.dart';
 import 'package:aplicacion_reserva_espacios/domain/models/usuario.dart';
 import 'package:aplicacion_reserva_espacios/ui/acceso/view_models/home_viewmodel.dart';
-import 'package:aplicacion_reserva_espacios/ui/core/ui/barraNavegacion.dart';
-
+import 'package:aplicacion_reserva_espacios/ui/core/ui/avatar_usuario_runico.dart';
 import 'package:aplicacion_reserva_espacios/ui/core/ui/decoracion_runica_espacio.dart';
 import 'package:aplicacion_reserva_espacios/ui/core/ui/espacio_targeta.dart';
-
 import 'package:aplicacion_reserva_espacios/ui/espacios/ui/espacios_screen.dart';
 import 'package:flutter/material.dart';
 
@@ -68,7 +66,6 @@ class _HomePantallaState extends State<Homepantalla> {
     final espacios = _viewModel.espaciosFiltrados;
     return Scaffold(
       backgroundColor: TemaApp.fondoOscuro,
-      bottomNavigationBar: const SafeArea(top: false, child: Barranavegacion()),
       body: DecoratedBox(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -136,16 +133,7 @@ class _HomePantallaState extends State<Homepantalla> {
                                     ),
                                   ],
                                 ),
-                                child: const Center(
-                                  child: Text(
-                                    'UI',
-                                    style: TextStyle(
-                                      color: TemaApp.azul,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 13.5,
-                                    ),
-                                  ),
-                                ),
+                                child: const AvatarUsuarioRunico(),
                               ),
                             ],
                           ),
@@ -319,7 +307,7 @@ class _HomePantallaState extends State<Homepantalla> {
                       padding: EdgeInsets.fromLTRB(paddingH, 4, paddingH, 24),
                       sliver: SliverList.separated(
                         itemCount: espacios.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 14),
+                        separatorBuilder: (_, _) => const SizedBox(height: 14),
                         itemBuilder: (context, index) {
                           return EspacioTargeta(id: espacios[index].id);
                         },
@@ -712,92 +700,92 @@ class _ChipCategoriaTema extends StatelessWidget {
 //       .toUpperCase();
 // }
 
-Widget _tarjetaEspacio(BuildContext context, Espacio espacio) {
-  final precio = espacio.precioHoraCentimos % 100 == 0
-      ? (espacio.precioHoraCentimos / 100).toStringAsFixed(0)
-      : (espacio.precioHoraCentimos / 100).toStringAsFixed(2);
+// Widget _tarjetaEspacio(BuildContext context, Espacio espacio) {
+//   final precio = espacio.precioHoraCentimos % 100 == 0
+//       ? (espacio.precioHoraCentimos / 100).toStringAsFixed(0)
+//       : (espacio.precioHoraCentimos / 100).toStringAsFixed(2);
 
-  return Card(
-    margin: const EdgeInsets.only(bottom: 12),
-    clipBehavior: Clip.antiAlias,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AspectRatio(
-          aspectRatio: 2.6,
-          child: Image.asset(
-            espacio.imagenAsset,
-            fit: BoxFit.cover,
-            semanticLabel: espacio.nombre,
-            errorBuilder: (context, error, stackTrace) => Image.asset(
-              'assets/images/salonPrueba3.png',
-              fit: BoxFit.cover,
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                espacio.nombre,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                "${espacio.ubicacion} · ${espacio.actividades.join(' · ')} · "
-                "Hasta ${espacio.aforo} personas",
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: TemaApp.textoSecundario,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 4,
-                children: [
-                  Text(
-                    "Desde $precio€/franja",
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.of(context).push<void>(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const EspaciosScreen(),
-                        ),
-                      );
-                    },
-                    style: TextButton.styleFrom(
-                      padding: EdgeInsets.zero,
-                      minimumSize: const Size(0, 32),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      visualDensity: VisualDensity.compact,
-                      textStyle: const TextStyle(fontSize: 11),
-                    ),
-                    child: const Text("Ver salas →"),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-}
+//   return Card(
+//     margin: const EdgeInsets.only(bottom: 12),
+//     clipBehavior: Clip.antiAlias,
+//     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+//     child: Column(
+//       crossAxisAlignment: CrossAxisAlignment.stretch,
+//       children: [
+//         AspectRatio(
+//           aspectRatio: 2.6,
+//           child: Image.asset(
+//             espacio.imagenAsset,
+//             fit: BoxFit.cover,
+//             semanticLabel: espacio.nombre,
+//             errorBuilder: (context, error, stackTrace) => Image.asset(
+//               'assets/images/salonPrueba3.png',
+//               fit: BoxFit.cover,
+//             ),
+//           ),
+//         ),
+//         Padding(
+//           padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+//           child: Column(
+//             crossAxisAlignment: CrossAxisAlignment.start,
+//             children: [
+//               Text(
+//                 espacio.nombre,
+//                 style: const TextStyle(
+//                   fontSize: 16,
+//                   fontWeight: FontWeight.bold,
+//                 ),
+//               ),
+//               const SizedBox(height: 4),
+//               Text(
+//                 "${espacio.ubicacion} · ${espacio.actividades.join(' · ')} · "
+//                 "Hasta ${espacio.aforo} personas",
+//                 maxLines: 2,
+//                 overflow: TextOverflow.ellipsis,
+//                 style: const TextStyle(
+//                   fontSize: 12,
+//                   color: TemaApp.textoSecundario,
+//                 ),
+//               ),
+//               const SizedBox(height: 6),
+//               Wrap(
+//                 alignment: WrapAlignment.spaceBetween,
+//                 crossAxisAlignment: WrapCrossAlignment.center,
+//                 spacing: 4,
+//                 children: [
+//                   Text(
+//                     "Desde $precio€/franja",
+//                     style: const TextStyle(
+//                       fontSize: 11,
+//                       fontWeight: FontWeight.w600,
+//                     ),
+//                   ),
+//                   TextButton(
+//                     onPressed: () {
+//                       Navigator.of(context).push<void>(
+//                         MaterialPageRoute<void>(
+//                           builder: (_) => const EspaciosScreen(),
+//                         ),
+//                       );
+//                     },
+//                     style: TextButton.styleFrom(
+//                       padding: EdgeInsets.zero,
+//                       minimumSize: const Size(0, 32),
+//                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+//                       visualDensity: VisualDensity.compact,
+//                       textStyle: const TextStyle(fontSize: 11),
+//                     ),
+//                     child: const Text("Ver salas →"),
+//                   ),
+//                 ],
+//               ),
+//             ],
+//           ),
+//         ),
+//       ],
+//     ),
+//   );
+// }
 
 // return AnimatedBuilder(
 //       animation: _viewModel,

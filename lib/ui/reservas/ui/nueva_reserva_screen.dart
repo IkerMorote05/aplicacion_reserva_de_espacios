@@ -23,7 +23,7 @@ class NuevaReservaScreen extends StatefulWidget {
 class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
   static const _morado = TemaApp.acento;
   static const _fondoSuave = TemaApp.superficieAtenuada;
-
+  static const _azulSuave = TemaApp.azulSuave;
   late final _service = DatosSimuladosService(
     espacios: espaciosDemo,
     reservas: reservasDemo,
@@ -251,7 +251,7 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
     final seleccionado = espacio.id == _espacioSeleccionado?.id;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      color: seleccionado ? const Color(0xFFF2EEFB) : _fondoSuave,
+      color: seleccionado ? _azulSuave : _fondoSuave,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),

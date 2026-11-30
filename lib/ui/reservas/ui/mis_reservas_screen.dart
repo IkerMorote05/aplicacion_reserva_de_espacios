@@ -5,7 +5,6 @@ import 'package:aplicacion_reserva_espacios/data/repositories/usuarios_repositor
 import 'package:aplicacion_reserva_espacios/data/services/datos_demo.dart';
 import 'package:aplicacion_reserva_espacios/data/services/datos_simulados_service.dart';
 import 'package:aplicacion_reserva_espacios/domain/models/reserva.dart';
-import 'package:aplicacion_reserva_espacios/ui/core/ui/barraNavegacion.dart';
 import 'package:aplicacion_reserva_espacios/ui/core/ui/boton_seleccion.dart';
 import 'package:aplicacion_reserva_espacios/ui/core/ui/reserva_tarjeta.dart';
 import 'package:flutter/material.dart';
@@ -36,7 +35,6 @@ class _MisReservasScreemState extends State<MisReservasScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text("Mis Reservas")),
-      bottomNavigationBar: const SafeArea(top: false, child: Barranavegacion()),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

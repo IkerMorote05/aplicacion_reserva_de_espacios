@@ -1,7 +1,5 @@
 import 'package:aplicacion_reserva_espacios/config/tema_app.dart';
 import 'package:aplicacion_reserva_espacios/domain/models/espacio.dart';
-import 'package:aplicacion_reserva_espacios/ui/core/ui/barraNavegacion.dart';
-
 import 'package:flutter/material.dart';
 
 class EspacioDetalleScreen extends StatefulWidget {
@@ -17,7 +15,7 @@ class _EspacioDetallesScreenState extends State<EspacioDetalleScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text("Detalles: ${widget.espacioRec.nombre}")),
-      bottomNavigationBar: const SafeArea(top: false, child: Barranavegacion()),
+
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

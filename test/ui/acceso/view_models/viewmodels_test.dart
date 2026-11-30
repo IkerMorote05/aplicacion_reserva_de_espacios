@@ -71,32 +71,32 @@ void main() {
   });
 
   group('HomeViewmodel', () {
-    late HomeViewmodel viewModel;
+    late HomeViewModel viewModel;
 
     setUp(() {
       final service = _crearServicioDemo();
-      viewModel = HomeViewmodel(
-        espaciosRepository: EspaciosRepository(service: service),
+      viewModel = HomeViewModel(
+        repository: EspaciosRepository(service: service),
       );
     });
 
     tearDown(() => viewModel.dispose());
 
     test('filtra los espacios por categoría y búsqueda', () {
-      viewModel.seleccionarCategoria(CategoriaEspacio.celebraciones);
+      viewModel.actualizarConsulta(CategoriaEspacio.reuniones as String);
       expect(
         viewModel.espaciosFiltrados.map((espacio) => espacio.nombre),
         containsAll(['Patio Llum', 'Salon Nexo', 'Jardin Brisa']),
       );
 
-      viewModel.actualizarBusqueda('jardin');
+      viewModel.actualizarConsulta('jardin');
       expect(viewModel.espaciosFiltrados.map((espacio) => espacio.nombre), [
         'Jardin Brisa',
       ]);
     });
 
     test('muestra la lista vacía cuando no hay coincidencias', () {
-      viewModel.actualizarBusqueda('espacio inexistente');
+      viewModel.actualizarConsulta('espacio inexistente');
 
       expect(viewModel.espaciosFiltrados, isEmpty);
     });
