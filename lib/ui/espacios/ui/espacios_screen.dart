@@ -121,6 +121,7 @@ class _EspaciosScreenState extends State<EspaciosScreen> {
                 espacioId: espacio.id.toString(),
                 nombre: espacio.nombre,
                 precioTexto: "",
+                imagenAsset: espacio.imagenAsset,
               );
             },
           );
@@ -145,6 +146,7 @@ class _EspaciosScreenState extends State<EspaciosScreen> {
             return TarjetaEspacioRunica(
               espacioId: espacio.id.toString(),
               nombre: espacio.nombre,
+              imagenAsset: espacio.imagenAsset,
               precioTexto: '${espacio.precioHora} € / turno', // Ajusta al campo de precio de tu modelo
               subtitulo: espacio.descripcion,
             );

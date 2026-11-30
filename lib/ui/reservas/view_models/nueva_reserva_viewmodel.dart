@@ -88,16 +88,14 @@ class NuevaReservaViewModel extends ChangeNotifier {
     return '$dia/$mes/$anio';
   }
 
-  int get horasTramo {
-    return _calcularTramoIso(_fechaSeleccionada, _franjaSeleccionada).horas;
+  int get horasTramo => horasTotales;
+
+  int get subtotalEspacioCentimos {
+    return tarifaHoraCentimos * horasTotales;
   }
 
   int get tarifaHoraCentimos {
     return _leerTarifaHoraCentimos(_espacioSeleccionado);
-  }
-
-  int get subtotalEspacioCentimos {
-    return tarifaHoraCentimos * horasTramo;
   }
 
   int costeServicioCentimos(ServicioExtraOpcion servicio) {
@@ -252,6 +250,132 @@ class NuevaReservaViewModel extends ChangeNotifier {
       _guardando = false;
       notifyListeners();
     }
+  }
+
+  bool _diaCompleto = false;
+  int _cantidadDias = 1;
+
+  bool get diaCompleto => _diaCompleto;
+  int get cantidadDias => _cantidadDias;
+
+  String get fechaFinFormateada {
+    final DateTime fin = _fechaFinCalendario;
+    final String dia = fin.day.toString().padLeft(2, '0');
+    final String mes = fin.month.toString().padLeft(2, '0');
+    final String anio = fin.year.toString();
+    return '$dia/$mes/$anio';
+  }
+
+  DateTime get _fechaFinCalendario {
+    final int diasExtra = (_cantidadDias - 1).clamp(0, 365);
+    return _fechaSeleccionada.add(Duration(days: diasExtra));
+  }
+
+  // Si es día completo, por ejemplo 8 horas por día (09:00 - 17:00);
+  // si es turno, las horas de la franja elegida.
+  int get horasPorDia =>
+      _diaCompleto ? 8 : _calcularTramoHorasEnDia(_franjaSeleccionada);
+
+  int get horasTotales {
+    return horasPorDia * _cantidadDias;
+  }
+
+  ({String inicioIso, String finIso, int horas}) _calcularTramoReserva() {
+    final DateTime diaInicio = _fechaSeleccionada;
+    final DateTime diaFin = _fechaFinCalendario;
+
+    if (_diaCompleto) {
+      final DateTime inicio = DateTime(
+        diaInicio.year,
+        diaInicio.month,
+        diaInicio.day,
+        9,
+        0,
+      );
+      final DateTime fin = DateTime(
+        diaFin.year,
+        diaFin.month,
+        diaFin.day,
+        20,
+        0,
+      );
+      return (
+        inicioIso: inicio.toIso8601String(),
+        finIso: fin.toIso8601String(),
+        horas: horasTotales,
+      );
+    }
+
+    final List<String> partes = _franjaSeleccionada.split('-');
+    final ({int hora, int minuto}) inicioHm = _parsearHora(
+      partes.isNotEmpty ? partes[0] : '09:00',
+      porDefectoHora: 9,
+    );
+    final ({int hora, int minuto}) finHm = _parsearHora(
+      partes.length > 1 ? partes[1] : '11:00',
+      porDefectoHora: inicioHm.hora + 2,
+    );
+
+    final DateTime inicio = DateTime(
+      diaInicio.year,
+      diaInicio.month,
+      diaInicio.day,
+      inicioHm.hora,
+      inicioHm.minuto,
+    );
+    DateTime fin = DateTime(
+      diaFin.year,
+      diaFin.month,
+      diaFin.day,
+      finHm.hora,
+      finHm.minuto,
+    );
+
+    if (!fin.isAfter(inicio)) {
+      fin = inicio.add(
+        Duration(days: (_cantidadDias - 1).clamp(0, 365), hours: 2),
+      );
+    }
+
+    return (
+      inicioIso: inicio.toIso8601String(),
+      finIso: fin.toIso8601String(),
+      horas: horasTotales,
+    );
+  }
+
+  int _calcularTramoHorasEnDia(String franja) {
+    final List<String> partes = franja.split('-');
+    final ({int hora, int minuto}) inicioHm = _parsearHora(
+      partes.isNotEmpty ? partes[0] : '09:00',
+      porDefectoHora: 9,
+    );
+    final ({int hora, int minuto}) finHm = _parsearHora(
+      partes.length > 1 ? partes[1] : '11:00',
+      porDefectoHora: inicioHm.hora + 2,
+    );
+
+    final int inicioMin = inicioHm.hora * 60 + inicioHm.minuto;
+    int finMin = finHm.hora * 60 + finHm.minuto;
+    if (finMin <= inicioMin) {
+      finMin = inicioMin + 120;
+    }
+    return ((finMin - inicioMin) / 60).ceil().clamp(1, 24);
+  }
+
+  void alternarDiaCompleto(bool valor) {
+    if (_diaCompleto == valor) return;
+    _diaCompleto = valor;
+    _error = null;
+    notifyListeners();
+  }
+
+  void cambiarCantidadDias(int delta) {
+    final int nuevoValor = (_cantidadDias + delta).clamp(1, 30);
+    if (nuevoValor == _cantidadDias) return;
+    _cantidadDias = nuevoValor;
+    _error = null;
+    notifyListeners();
   }
 
   ServicioContratadoDto _construirServicioContratadoDto({

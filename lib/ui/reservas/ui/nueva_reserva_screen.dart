@@ -111,10 +111,15 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
                       ),
                       const SizedBox(height: 16),
                       _BloqueFechaYTurno(
-                        fechaTexto: _viewModel.fechaFormateada,
+                        fechaInicioTexto: _viewModel.fechaFormateada,
+                        fechaFinTexto: _viewModel.fechaFinFormateada,
+                        cantidadDias: _viewModel.cantidadDias,
+                        diaCompleto: _viewModel.diaCompleto,
                         franjas: NuevaReservaViewModel.franjasHorarias,
                         franjaSeleccionada: _viewModel.franjaSeleccionada,
                         onElegirFecha: _elegirFecha,
+                        onCambiarDias: _viewModel.cambiarCantidadDias,
+                        onAlternarDiaCompleto: _viewModel.alternarDiaCompleto,
                         onSeleccionarFranja: _viewModel.seleccionarFranja,
                       ),
                       const SizedBox(height: 16),
@@ -246,7 +251,6 @@ class _BloqueEspacioTipado extends StatelessWidget {
             )
           else
             DropdownButtonFormField<EspacioDto>(
-              value: seleccionado,
               isExpanded: true,
               dropdownColor: TemaApp.superficie,
               iconEnabledColor: TemaApp.ambar,
@@ -848,21 +852,35 @@ class _BloqueEspacio extends StatelessWidget {
 
 class _BloqueFechaYTurno extends StatelessWidget {
   const _BloqueFechaYTurno({
-    required this.fechaTexto,
+    required this.fechaInicioTexto,
+    required this.fechaFinTexto,
+    required this.cantidadDias,
+    required this.diaCompleto,
     required this.franjas,
     required this.franjaSeleccionada,
     required this.onElegirFecha,
+    required this.onCambiarDias,
+    required this.onAlternarDiaCompleto,
     required this.onSeleccionarFranja,
   });
 
-  final String fechaTexto;
+  final String fechaInicioTexto;
+  final String fechaFinTexto;
+  final int cantidadDias;
+  final bool diaCompleto;
   final List<String> franjas;
   final String franjaSeleccionada;
   final VoidCallback onElegirFecha;
+  final ValueChanged<int> onCambiarDias;
+  final ValueChanged<bool> onAlternarDiaCompleto;
   final ValueChanged<String> onSeleccionarFranja;
 
   @override
   Widget build(BuildContext context) {
+    final String etiquetaFecha = cantidadDias > 1
+        ? '$fechaInicioTexto  →  $fechaFinTexto'
+        : fechaInicioTexto;
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -882,7 +900,7 @@ class _BloqueFechaYTurno extends StatelessWidget {
               ),
               SizedBox(width: 8),
               Text(
-                'FECHA Y HORARIO',
+                'CALENDARIO Y DURACIÓN',
                 style: TextStyle(
                   fontFamily: TemaApp.fuente,
                   color: TemaApp.textoSecundario,
@@ -919,17 +937,17 @@ class _BloqueFechaYTurno extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        fechaTexto,
+                        etiquetaFecha,
                         style: const TextStyle(
                           fontFamily: TemaApp.fuente,
                           color: TemaApp.tinta,
-                          fontSize: 15,
+                          fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                     const Text(
-                      'Cambiar',
+                      'Calendario',
                       style: TextStyle(
                         fontFamily: TemaApp.fuente,
                         color: TemaApp.ambar,
@@ -942,45 +960,104 @@ class _BloqueFechaYTurno extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: franjas.map((franja) {
-              final bool activa = franja == franjaSeleccionada;
-              final Color bordeColor = activa ? TemaApp.ambar : TemaApp.borde;
-              return Material(
-                color: activa ? TemaApp.fondoOscuro : TemaApp.superficie,
-                borderRadius: BorderRadius.circular(12),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => onSeleccionarFranja(franja),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: bordeColor,
-                        width: activa ? 1.4 : 1.0,
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Número de días',
+                  style: TextStyle(
+                    fontFamily: TemaApp.fuente,
+                    color: TemaApp.tinta,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              _BotonPasoNumero(
+                icon: Icons.remove,
+                onTap: () => onCambiarDias(-1),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Text(
+                  '$cantidadDias ${cantidadDias == 1 ? 'día' : 'días'}',
+                  style: const TextStyle(
+                    fontFamily: TemaApp.fuente,
+                    color: TemaApp.ambar,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              _BotonPasoNumero(icon: Icons.add, onTap: () => onCambiarDias(1)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Día completo',
+                  style: TextStyle(
+                    fontFamily: TemaApp.fuente,
+                    color: TemaApp.tinta,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Switch(
+                value: diaCompleto,
+                activeThumbColor: TemaApp.ambar,
+                activeTrackColor: TemaApp.fondoOscuro,
+                onChanged: onAlternarDiaCompleto,
+              ),
+            ],
+          ),
+          if (!diaCompleto) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: franjas.map((franja) {
+                final bool activa = franja == franjaSeleccionada;
+                final Color bordeColor = activa ? TemaApp.ambar : TemaApp.borde;
+                return Material(
+                  color: activa ? TemaApp.fondoOscuro : TemaApp.superficie,
+                  borderRadius: BorderRadius.circular(12),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => onSeleccionarFranja(franja),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
                       ),
-                    ),
-                    child: Text(
-                      franja,
-                      style: TextStyle(
-                        fontFamily: TemaApp.fuente,
-                        color: activa ? TemaApp.ambar : TemaApp.tinta,
-                        fontSize: 13,
-                        fontWeight: activa ? FontWeight.w700 : FontWeight.w500,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: bordeColor,
+                          width: activa ? 1.4 : 1.0,
+                        ),
+                      ),
+                      child: Text(
+                        franja,
+                        style: TextStyle(
+                          fontFamily: TemaApp.fuente,
+                          color: activa ? TemaApp.ambar : TemaApp.tinta,
+                          fontSize: 13,
+                          fontWeight: activa
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              );
-            }).toList(),
-          ),
+                );
+              }).toList(),
+            ),
+          ],
         ],
       ),
     );
