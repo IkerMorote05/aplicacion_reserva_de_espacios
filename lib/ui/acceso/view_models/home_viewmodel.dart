@@ -50,6 +50,7 @@ class HomeViewModel extends ChangeNotifier {
   void seleccionarCategoria(String categoria) {
     if (_categoriaSeleccionada == categoria) return;
     _categoriaSeleccionada = categoria;
+
     notifyListeners();
   }
 

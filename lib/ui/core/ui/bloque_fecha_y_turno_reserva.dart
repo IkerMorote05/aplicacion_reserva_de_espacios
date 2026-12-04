@@ -17,6 +17,7 @@ class BloqueFechaYTurnoReserva extends StatelessWidget {
     required this.onCambiarDias,
     required this.onAlternarDiaCompleto,
     required this.onSeleccionarFranja,
+    this.motivoDisponibilidad,
   });
 
   final String fechaInicioTexto;
@@ -29,6 +30,7 @@ class BloqueFechaYTurnoReserva extends StatelessWidget {
   final ValueChanged<int> onCambiarDias;
   final ValueChanged<bool> onAlternarDiaCompleto;
   final ValueChanged<String> onSeleccionarFranja;
+  final String? motivoDisponibilidad;
 
   @override
   Widget build(BuildContext context) {
@@ -210,6 +212,36 @@ class BloqueFechaYTurnoReserva extends StatelessWidget {
                   ),
                 );
               }).toList(),
+            ),
+          ],
+          if (motivoDisponibilidad != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: TemaApp.ambar.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: TemaApp.ambar.withValues(alpha: 0.45),
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.event_busy, color: TemaApp.ambar, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      motivoDisponibilidad!,
+                      style: const TextStyle(
+                        fontFamily: TemaApp.fuente,
+                        color: TemaApp.ambar,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ],

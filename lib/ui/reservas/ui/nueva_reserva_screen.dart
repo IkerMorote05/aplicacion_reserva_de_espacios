@@ -13,9 +13,14 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 class NuevaReservaScreen extends StatefulWidget {
-  const NuevaReservaScreen({super.key, this.espacioIdInicial});
+  const NuevaReservaScreen({
+    super.key,
+    this.espacioIdInicial,
+    this.reservaIdInicial,
+  });
 
   final String? espacioIdInicial;
+  final String? reservaIdInicial;
 
   @override
   State<NuevaReservaScreen> createState() => _NuevaReservaScreenState();
@@ -30,6 +35,7 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
     super.initState();
     _viewModel = NuevaReservaViewModel(
       espacioIdInicial: widget.espacioIdInicial,
+      reservaIdInicial: widget.reservaIdInicial,
     );
     _actividadController = TextEditingController(text: _viewModel.actividad);
   }
@@ -78,7 +84,13 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
 
     if (creada) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Reserva sellada correctamente.')),
+        SnackBar(
+          content: Text(
+            _viewModel.esEdicion
+                ? 'Cambios guardados correctamente.'
+                : 'Reserva sellada correctamente.',
+          ),
+        ),
       );
       context.go(RutasApp.reservas);
     }
@@ -105,6 +117,7 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
                     children: [
                       CabeceraNuevaReserva(
                         onVolver: () => context.go(RutasApp.espacios),
+                        esEdicion: _viewModel.esEdicion,
                       ),
                       const SizedBox(height: 22),
                       BloqueEspacioReserva(
@@ -120,12 +133,13 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
                         fechaFinTexto: _viewModel.fechaFinFormateada,
                         cantidadDias: _viewModel.cantidadDias,
                         diaCompleto: _viewModel.diaCompleto,
-                        franjas: NuevaReservaViewModel.franjasHorarias,
+                        franjas: _viewModel.franjasDisponibles,
                         franjaSeleccionada: _viewModel.franjaSeleccionada,
                         onElegirFecha: _elegirFecha,
                         onCambiarDias: _viewModel.cambiarCantidadDias,
                         onAlternarDiaCompleto: _viewModel.alternarDiaCompleto,
                         onSeleccionarFranja: _viewModel.seleccionarFranja,
+                        motivoDisponibilidad: _viewModel.motivoDisponibilidad,
                       ),
                       const SizedBox(height: 16),
                       BloqueAsistentesYActividad(
@@ -135,22 +149,28 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
                         onSumar: () => _viewModel.cambiarAsistentes(1),
                         onCambiarActividad: _viewModel.cambiarActividad,
                       ),
-                      const SizedBox(height: 16),
-                      BloqueServiciosExtra(
-                        servicios: NuevaReservaViewModel.serviciosDisponibles
-                            .map(
-                              (servicio) => ServicioExtraVisual(
-                                id: servicio.id,
-                                nombre: servicio.nombre,
-                                precio: _viewModel.formatearEurosDesdeCentimos(
-                                  _viewModel.costeServicioCentimos(servicio),
+                      if (_viewModel.serviciosDisponibles.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        BloqueServiciosExtra(
+                          servicios: _viewModel.serviciosDisponibles
+                              .map(
+                                (servicio) => ServicioExtraVisual(
+                                  id: servicio.id,
+                                  nombre: servicio.nombre,
+                                  precio: _viewModel
+                                      .formatearEurosDesdeCentimos(
+                                        _viewModel.costeServicioCentimos(
+                                          servicio,
+                                        ),
+                                      ),
                                 ),
-                              ),
-                            )
-                            .toList(),
-                        seleccionadosIds: _viewModel.serviciosSeleccionadosIds,
-                        onAlternar: _viewModel.alternarServicio,
-                      ),
+                              )
+                              .toList(),
+                          seleccionadosIds:
+                              _viewModel.serviciosSeleccionadosIds,
+                          onAlternar: _viewModel.alternarServicio,
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       BloqueResumenPrecio(
                         horas: _viewModel.horasTramo,
@@ -181,6 +201,10 @@ class _NuevaReservaScreenState extends State<NuevaReservaScreen> {
                       const SizedBox(height: 24),
                       BotonSellarReserva(
                         cargando: _viewModel.guardando,
+                        habilitado: _viewModel.puedeConfirmar,
+                        etiqueta: _viewModel.esEdicion
+                            ? 'Guardar cambios'
+                            : 'Confirmar reserva',
                         onPressed: _confirmarReserva,
                       ),
                     ],

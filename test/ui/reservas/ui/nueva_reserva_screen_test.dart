@@ -3,6 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('preselecciona el espacio indicado al abrir el formulario', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: NuevaReservaScreen(espacioIdInicial: 'e2')),
+    );
+
+    expect(find.text('Patio Llum'), findsOneWidget);
+  });
+
   testWidgets('permite elegir espacio y horario y muestra el resumen', (
     tester,
   ) async {

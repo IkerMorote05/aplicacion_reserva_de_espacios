@@ -84,7 +84,11 @@ final GoRouter appRouter = GoRouter(
           path: RutasApp.nuevaReserva, // '/nueva-reserva'
           builder: (context, state) {
             final String? espacioId = state.uri.queryParameters['espacioId'];
-            return NuevaReservaScreen(espacioIdInicial: espacioId);
+            final String? reservaId = state.uri.queryParameters['reservaId'];
+            return NuevaReservaScreen(
+              espacioIdInicial: espacioId,
+              reservaIdInicial: reservaId,
+            );
           },
         ),
       ],

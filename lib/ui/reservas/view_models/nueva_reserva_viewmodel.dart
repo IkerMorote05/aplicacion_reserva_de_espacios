@@ -1,37 +1,44 @@
 import 'package:aplicacion_reserva_espacios/data/models/espacio_dto.dart';
+import 'package:aplicacion_reserva_espacios/data/models/disponibilidad_dia_dto.dart';
 import 'package:aplicacion_reserva_espacios/data/models/reserva_dto.dart';
+import 'package:aplicacion_reserva_espacios/data/models/servicio_extra_dto.dart';
 import 'package:aplicacion_reserva_espacios/data/models/servicio_contratado_dto.dart';
 import 'package:aplicacion_reserva_espacios/data/services/datos_demo.dart';
 import 'package:aplicacion_reserva_espacios/data/services/sesion_controller.dart';
 import 'package:flutter/foundation.dart';
 
-class ServicioExtraOpcion {
-  const ServicioExtraOpcion({
-    required this.id,
-    required this.nombre,
-    required this.precioCentimos,
-    this.porPersona = false,
-  });
-
-  final String id;
-  final String nombre;
-  final int precioCentimos;
-  final bool porPersona;
-}
-
 class NuevaReservaViewModel extends ChangeNotifier {
   NuevaReservaViewModel({
     SesionController? sesion,
     List<EspacioDto>? espaciosDisponibles,
+    List<ReservaDto>? reservasDisponibles,
+    List<DisponibilidadDiaDto>? disponibilidadInicial,
     String? espacioIdInicial,
+    String? reservaIdInicial,
   }) : _sesion = sesion ?? sesionController,
-       _espacios = List<EspacioDto>.from(espaciosDisponibles ?? espaciosDemo) {
+       _espacios = List<EspacioDto>.from(espaciosDisponibles ?? espaciosDemo),
+       _reservas = reservasDisponibles ?? reservasDemo,
+       _disponibilidad = disponibilidadInicial ?? disponibilidadDemo {
     _sesion.addListener(_onSesionCambiada);
-    _seleccionarEspacioInicial(espacioIdInicial);
+    final String idReserva = (reservaIdInicial ?? '').trim();
+    if (idReserva.isNotEmpty) {
+      for (final ReservaDto reserva in _reservas) {
+        if (reserva.id == idReserva) {
+          _reservaEditando = reserva;
+          break;
+        }
+      }
+    }
+    _seleccionarEspacioInicial(espacioIdInicial ?? _reservaEditando?.espacioId);
+    if (_reservaEditando != null) {
+      _cargarReservaParaEdicion(_reservaEditando!);
+    }
   }
 
   final SesionController _sesion;
   final List<EspacioDto> _espacios;
+  final List<ReservaDto> _reservas;
+  final List<DisponibilidadDiaDto> _disponibilidad;
 
   static const List<String> franjasHorarias = [
     '09:00 - 11:00',
@@ -40,44 +47,38 @@ class NuevaReservaViewModel extends ChangeNotifier {
     '18:00 - 20:00',
   ];
 
-  static const List<ServicioExtraOpcion> serviciosDisponibles = [
-    ServicioExtraOpcion(
-      id: 'srv-proyector',
-      nombre: 'Proyector rúnico y audio',
-      precioCentimos: 1500,
-    ),
-    ServicioExtraOpcion(
-      id: 'srv-pizarra',
-      nombre: 'Pizarra y material de taller',
-      precioCentimos: 900,
-    ),
-    ServicioExtraOpcion(
-      id: 'srv-bebidas',
-      nombre: 'Hidromiel y infusiones / persona',
-      precioCentimos: 450,
-      porPersona: true,
-    ),
-  ];
-
   EspacioDto? _espacioSeleccionado;
   DateTime _fechaSeleccionada = DateTime.now().add(const Duration(days: 1));
   String _franjaSeleccionada = franjasHorarias.first;
-  int _asistentes = 2;
+  int _asistentes = 1;
   String _actividad = '';
   final Set<String> _serviciosSeleccionadosIds = <String>{};
   String? _error;
   bool _guardando = false;
+  ReservaDto? _reservaEditando;
 
   List<EspacioDto> get espacios => List.unmodifiable(_espacios);
   EspacioDto? get espacioSeleccionado => _espacioSeleccionado;
   DateTime get fechaSeleccionada => _fechaSeleccionada;
   String get franjaSeleccionada => _franjaSeleccionada;
-  int get asistentes => _asistentes;
+  int get asistentes => (_asistentes <= espacioSeleccionado!.aforo)
+      ? _asistentes
+      : espacioSeleccionado!.aforo;
   String get actividad => _actividad;
   Set<String> get serviciosSeleccionadosIds =>
       Set<String>.unmodifiable(_serviciosSeleccionadosIds);
+  List<ServicioExtraDto> get serviciosDisponibles =>
+      _espacioSeleccionado?.serviciosDisponibles ?? const [];
   String? get error => _error;
   bool get guardando => _guardando;
+  bool get esEdicion => _reservaEditando != null;
+  bool get puedeConfirmar => motivoDisponibilidad == null;
+  String? get motivoDisponibilidad => _buscarMotivoOcupacion();
+  List<String> get franjasDisponibles {
+    if (franjasHorarias.contains(_franjaSeleccionada)) return franjasHorarias;
+    return [_franjaSeleccionada, ...franjasHorarias];
+  }
+
   bool get estaLogueado => _sesion.estaLogueado;
   String? get usuarioId => _sesion.usuarioId;
 
@@ -98,12 +99,8 @@ class NuevaReservaViewModel extends ChangeNotifier {
     return _leerTarifaHoraCentimos(_espacioSeleccionado);
   }
 
-  int costeServicioCentimos(ServicioExtraOpcion servicio) {
-    if (servicio.porPersona) {
-      return servicio.precioCentimos * _asistentes;
-    }
-    return servicio.precioCentimos;
-  }
+  int costeServicioCentimos(ServicioExtraDto servicio) =>
+      servicio.precioCentimos;
 
   int get subtotalServiciosCentimos {
     int total = 0;
@@ -118,6 +115,97 @@ class NuevaReservaViewModel extends ChangeNotifier {
   int get precioTotalCentimos {
     return subtotalEspacioCentimos + subtotalServiciosCentimos;
   }
+
+  String? _buscarMotivoOcupacion() {
+    final EspacioDto? espacio = _espacioSeleccionado;
+    if (espacio == null) return null;
+
+    for (int indiceDia = 0; indiceDia < _cantidadDias; indiceDia++) {
+      final DateTime fecha = _fechaSeleccionada.add(Duration(days: indiceDia));
+      final ({DateTime inicio, DateTime fin}) tramo = _tramoDelDia(fecha);
+
+      for (final ReservaDto reserva in _reservas) {
+        if (reserva.espacioId != espacio.id ||
+            reserva.id == _reservaEditando?.id ||
+            reserva.codigoEstado == CodigoEstado.CAND) {
+          continue;
+        }
+
+        final DateTime inicioReserva = DateTime.parse(reserva.inicioIso);
+        final DateTime finReserva = DateTime.parse(reserva.finIso);
+        if (inicioReserva.isBefore(tramo.fin) &&
+            finReserva.isAfter(tramo.inicio)) {
+          return 'No disponible: ya existe una reserva de '
+              '"${reserva.actividad}" el ${_fechaTexto(fecha)}, '
+              'de ${_horaTexto(inicioReserva)} a ${_horaTexto(finReserva)}.';
+        }
+      }
+
+      for (final DisponibilidadDiaDto dia in _disponibilidad) {
+        if (dia.espacioId != espacio.id || !_mismoDia(dia.fecha, fecha)) {
+          continue;
+        }
+        for (final franja in dia.franja) {
+          if (franja.disponible) continue;
+          final DateTime inicioBloqueo = DateTime.parse(franja.inicioIso);
+          final DateTime finBloqueo = DateTime.parse(franja.finIso);
+          if (inicioBloqueo.isBefore(tramo.fin) &&
+              finBloqueo.isAfter(tramo.inicio)) {
+            return 'No disponible: el calendario del espacio bloquea el '
+                '${_fechaTexto(fecha)} de ${_horaTexto(inicioBloqueo)} a '
+                '${_horaTexto(finBloqueo)}.';
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  ({DateTime inicio, DateTime fin}) _tramoDelDia(DateTime fecha) {
+    if (_diaCompleto) {
+      return (
+        inicio: DateTime(fecha.year, fecha.month, fecha.day, 9),
+        fin: DateTime(fecha.year, fecha.month, fecha.day, 17),
+      );
+    }
+
+    final ({int hora, int minuto}) inicioHm = _parsearHora(
+      _franjaSeleccionada.split('-').first,
+      porDefectoHora: 9,
+    );
+    final List<String> partes = _franjaSeleccionada.split('-');
+    final ({int hora, int minuto}) finHm = _parsearHora(
+      partes.length > 1 ? partes[1] : '11:00',
+      porDefectoHora: inicioHm.hora + 2,
+    );
+    final DateTime inicio = DateTime(
+      fecha.year,
+      fecha.month,
+      fecha.day,
+      inicioHm.hora,
+      inicioHm.minuto,
+    );
+    DateTime fin = DateTime(
+      fecha.year,
+      fecha.month,
+      fecha.day,
+      finHm.hora,
+      finHm.minuto,
+    );
+    if (!fin.isAfter(inicio)) fin = inicio.add(const Duration(hours: 2));
+    return (inicio: inicio, fin: fin);
+  }
+
+  bool _mismoDia(DateTime uno, DateTime otro) =>
+      uno.year == otro.year && uno.month == otro.month && uno.day == otro.day;
+
+  String _fechaTexto(DateTime fecha) =>
+      '${fecha.day.toString().padLeft(2, '0')}/'
+      '${fecha.month.toString().padLeft(2, '0')}/${fecha.year}';
+
+  String _horaTexto(DateTime fecha) =>
+      '${fecha.hour.toString().padLeft(2, '0')}:'
+      '${fecha.minute.toString().padLeft(2, '0')}';
 
   String formatearEurosDesdeCentimos(int centimos) {
     final double euros = centimos / 100.0;
@@ -143,9 +231,47 @@ class NuevaReservaViewModel extends ChangeNotifier {
     _espacioSeleccionado = _espacios.first;
   }
 
+  void _cargarReservaParaEdicion(ReservaDto reserva) {
+    final DateTime inicio = DateTime.parse(reserva.inicioIso);
+    final DateTime fin = DateTime.parse(reserva.finIso);
+    _fechaSeleccionada = DateTime(inicio.year, inicio.month, inicio.day);
+    _cantidadDias =
+        (DateTime(
+                  fin.year,
+                  fin.month,
+                  fin.day,
+                ).difference(_fechaSeleccionada).inDays +
+                1)
+            .clamp(1, 30);
+    _actividad = reserva.actividad;
+    _asistentes = reserva.asistentes.clamp(1, 50);
+
+    if (inicio.hour == 9 &&
+        inicio.minute == 0 &&
+        fin.hour == 17 &&
+        fin.minute == 0) {
+      _diaCompleto = true;
+    } else {
+      _diaCompleto = false;
+      final String franja = '${_horaTexto(inicio)} - ${_horaTexto(fin)}';
+      _franjaSeleccionada = franja;
+    }
+
+    for (final servicio in reserva.serviciosContratados) {
+      if (serviciosDisponibles.any(
+        (opcion) => opcion.id == servicio.servicioId,
+      )) {
+        _serviciosSeleccionadosIds.add(servicio.servicioId);
+      }
+    }
+  }
+
   void seleccionarEspacio(EspacioDto? espacio) {
     if (espacio == null) return;
     _espacioSeleccionado = espacio;
+    _serviciosSeleccionadosIds.retainWhere(
+      (id) => espacio.serviciosDisponibles.any((servicio) => servicio.id == id),
+    );
     _error = null;
     notifyListeners();
   }
@@ -179,6 +305,9 @@ class NuevaReservaViewModel extends ChangeNotifier {
   }
 
   void alternarServicio(String servicioId) {
+    if (!serviciosDisponibles.any((servicio) => servicio.id == servicioId)) {
+      return;
+    }
     if (_serviciosSeleccionadosIds.contains(servicioId)) {
       _serviciosSeleccionadosIds.remove(servicioId);
     } else {
@@ -189,6 +318,12 @@ class NuevaReservaViewModel extends ChangeNotifier {
   }
 
   Future<bool> crearReserva() async {
+    final String? motivo = motivoDisponibilidad;
+    if (motivo != null) {
+      _error = motivo;
+      notifyListeners();
+      return false;
+    }
     if (!estaLogueado || usuarioId == null || usuarioId!.trim().isEmpty) {
       _error = 'Necesitas una cuenta activa para crear una reserva.';
       notifyListeners();
@@ -209,8 +344,13 @@ class NuevaReservaViewModel extends ChangeNotifier {
     try {
       await Future<void>.delayed(const Duration(milliseconds: 200));
 
-      final ({String inicioIso, String finIso, int horas}) tramo =
-          _calcularTramoIso(_fechaSeleccionada, _franjaSeleccionada);
+      final String? motivoActualizado = motivoDisponibilidad;
+      if (motivoActualizado != null) {
+        _error = motivoActualizado;
+        return false;
+      }
+
+      final ({String inicioIso, String finIso}) tramo = _calcularTramoIso();
 
       final List<ServicioContratadoDto> contratados = serviciosDisponibles
           .where((s) => _serviciosSeleccionadosIds.contains(s.id))
@@ -227,23 +367,35 @@ class NuevaReservaViewModel extends ChangeNotifier {
           : 'Reserva en ${espacio.nombre}';
 
       final ReservaDto nuevaReserva = ReservaDto(
-        id: 'res-${DateTime.now().millisecondsSinceEpoch}',
+        id:
+            _reservaEditando?.id ??
+            'res-${DateTime.now().millisecondsSinceEpoch}',
         espacioId: espacio.id,
         usuarioId: usuarioId!,
         actividad: actividadFinal,
         inicioIso: tramo.inicioIso,
         finIso: tramo.finIso,
         asistentes: _asistentes,
-        codigoEstado: CodigoEstado.CONF,
+        codigoEstado: _reservaEditando?.codigoEstado ?? CodigoEstado.CONF,
         tarifaHoraCentimos: tarifaHoraCentimos,
         precioTotalCentimos: precioTotalCentimos,
         serviciosContratados: contratados,
-        moneda: 'EUR',
+        moneda: espacio.moneda,
       );
 
-      reservasDemo.insert(0, nuevaReserva);
+      final int indiceExistente = _reservas.indexWhere(
+        (reserva) => reserva.id == _reservaEditando?.id,
+      );
+      if (indiceExistente == -1) {
+        _reservas.add(nuevaReserva);
+      } else {
+        _reservas[indiceExistente] = nuevaReserva;
+        _reservaEditando = nuevaReserva;
+      }
       return true;
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('Error al crear la reserva: $error');
+      debugPrint('$stackTrace');
       _error = 'No se pudo registrar la reserva. Inténtalo de nuevo.';
       return false;
     } finally {
@@ -315,10 +467,9 @@ class NuevaReservaViewModel extends ChangeNotifier {
   }
 
   ServicioContratadoDto _construirServicioContratadoDto({
-    required ServicioExtraOpcion servicio,
+    required ServicioExtraDto servicio,
     required int importeCentimos,
   }) {
-    // Ajusta los parámetros a los del constructor real de tu ServicioContratadoDto
     return ServicioContratadoDto(
       servicioId: servicio.id,
       nombre: servicio.nombre,
@@ -326,44 +477,17 @@ class NuevaReservaViewModel extends ChangeNotifier {
     );
   }
 
-  ({String inicioIso, String finIso, int horas}) _calcularTramoIso(
-    DateTime fecha,
-    String franja,
-  ) {
-    final List<String> partes = franja.split('-');
-    final ({int hora, int minuto}) inicioHm = _parsearHora(
-      partes.isNotEmpty ? partes[0] : '09:00',
-      porDefectoHora: 9,
+  ({String inicioIso, String finIso}) _calcularTramoIso() {
+    final DateTime fechaFin = _fechaFinCalendario;
+    final ({DateTime inicio, DateTime fin}) primerTramo = _tramoDelDia(
+      _fechaSeleccionada,
     );
-    final ({int hora, int minuto}) finHm = _parsearHora(
-      partes.length > 1 ? partes[1] : '11:00',
-      porDefectoHora: inicioHm.hora + 2,
+    final ({DateTime inicio, DateTime fin}) ultimoTramo = _tramoDelDia(
+      fechaFin,
     );
-
-    final DateTime inicio = DateTime(
-      fecha.year,
-      fecha.month,
-      fecha.day,
-      inicioHm.hora,
-      inicioHm.minuto,
-    );
-    DateTime fin = DateTime(
-      fecha.year,
-      fecha.month,
-      fecha.day,
-      finHm.hora,
-      finHm.minuto,
-    );
-
-    if (!fin.isAfter(inicio)) {
-      fin = inicio.add(const Duration(hours: 2));
-    }
-
-    final int horas = fin.difference(inicio).inHours.clamp(1, 24);
     return (
-      inicioIso: inicio.toIso8601String(),
-      finIso: fin.toIso8601String(),
-      horas: horas,
+      inicioIso: primerTramo.inicio.toIso8601String(),
+      finIso: ultimoTramo.fin.toIso8601String(),
     );
   }
 
@@ -383,16 +507,7 @@ class NuevaReservaViewModel extends ChangeNotifier {
 
   int _leerTarifaHoraCentimos(EspacioDto? espacio) {
     if (espacio == null) return 2000;
-    try {
-      final dynamic dyn = espacio;
-      final dynamic valor = dyn.tarifaHoraCentimos ?? dyn.precioHoraCentimos;
-      if (valor is int) return valor;
-      if (valor != null) {
-        final int? parsed = int.tryParse(valor.toString().trim());
-        if (parsed != null) return parsed;
-      }
-    } catch (_) {}
-    return 2000;
+    return espacio.precioHoraCentimos;
   }
 
   void _onSesionCambiada() {

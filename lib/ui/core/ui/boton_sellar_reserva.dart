@@ -6,13 +6,20 @@ class BotonSellarReserva extends StatelessWidget {
     super.key,
     required this.cargando,
     required this.onPressed,
+    this.habilitado = true,
+    this.etiqueta = 'Confirmar reserva',
   });
 
   final bool cargando;
   final VoidCallback onPressed;
+  final bool habilitado;
+  final String etiqueta;
 
   @override
   Widget build(BuildContext context) {
+    final Color colorAccion = habilitado
+        ? TemaApp.ambar
+        : TemaApp.textoSecundario;
     return SizedBox(
       width: double.infinity,
       child: Material(
@@ -20,7 +27,7 @@ class BotonSellarReserva extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: cargando ? null : onPressed,
+          onTap: cargando || !habilitado ? null : onPressed,
           splashColor: TemaApp.ambar.withValues(alpha: 0.2),
           highlightColor: TemaApp.ambar.withValues(alpha: 0.08),
           child: Container(
@@ -28,12 +35,12 @@ class BotonSellarReserva extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: TemaApp.ambar.withValues(alpha: 0.85),
+                color: colorAccion.withValues(alpha: 0.85),
                 width: 1.4,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: TemaApp.ambar.withValues(alpha: 0.14),
+                  color: colorAccion.withValues(alpha: 0.14),
                   blurRadius: 14,
                 ),
               ],
@@ -48,11 +55,11 @@ class BotonSellarReserva extends StatelessWidget {
                         color: TemaApp.ambar,
                       ),
                     )
-                  : const Text(
-                      'Confirmar reserva',
+                  : Text(
+                      etiqueta,
                       style: TextStyle(
                         fontFamily: TemaApp.fuente,
-                        color: TemaApp.ambar,
+                        color: colorAccion,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.6,

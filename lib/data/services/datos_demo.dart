@@ -280,7 +280,7 @@ const espaciosDemo = <EspacioDto>[
   ),
 ];
 
-const reservasDemo = <ReservaDto>[
+final reservasDemo = <ReservaDto>[
   ReservaDto(
     id: 'r1',
     espacioId: 'e1',

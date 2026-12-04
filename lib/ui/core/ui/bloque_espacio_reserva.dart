@@ -66,6 +66,7 @@ class BloqueEspacioReserva extends StatelessWidget {
             )
           else
             DropdownButtonFormField<EspacioDto>(
+              initialValue: seleccionado,
               isExpanded: true,
               dropdownColor: TemaApp.superficie,
               iconEnabledColor: TemaApp.ambar,

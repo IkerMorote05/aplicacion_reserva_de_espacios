@@ -11,9 +11,13 @@ class RutasApp {
   static const String reservas = '/reservas';
   static String rutaDetalleEspacio(String id) => '/espacios/$id';
 
-  static String rutaNuevaReserva({String? espacioId}) {
-    final String limpio = (espacioId ?? '').trim();
-    if (limpio.isEmpty) return nuevaReserva;
-    return '$nuevaReserva?espacioId=${Uri.encodeComponent(limpio)}';
+  static String rutaNuevaReserva({String? espacioId, String? reservaId}) {
+    final Map<String, String> parametros = {};
+    final String espacioLimpio = (espacioId ?? '').trim();
+    final String reservaLimpia = (reservaId ?? '').trim();
+    if (espacioLimpio.isNotEmpty) parametros['espacioId'] = espacioLimpio;
+    if (reservaLimpia.isNotEmpty) parametros['reservaId'] = reservaLimpia;
+    if (parametros.isEmpty) return nuevaReserva;
+    return '$nuevaReserva?${Uri(queryParameters: parametros).query}';
   }
 }

@@ -4,9 +4,14 @@ import 'package:aplicacion_reserva_espacios/ui/core/ui/decoracion_runica_espacio
 import 'package:flutter/material.dart';
 
 class CabeceraNuevaReserva extends StatelessWidget {
-  const CabeceraNuevaReserva({super.key, required this.onVolver});
+  const CabeceraNuevaReserva({
+    super.key,
+    required this.onVolver,
+    this.esEdicion = false,
+  });
 
   final VoidCallback onVolver;
+  final bool esEdicion;
 
   @override
   Widget build(BuildContext context) {
@@ -44,15 +49,15 @@ class CabeceraNuevaReserva extends StatelessWidget {
           tamano: 22,
         ),
         const SizedBox(width: 10),
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'NUEVA RESERVA',
+                esEdicion ? 'MODIFICAR RESERVA' : 'NUEVA RESERVA',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
+                style: const TextStyle(
                   fontFamily: TemaApp.fuente,
                   color: TemaApp.tinta,
                   fontSize: 20,
@@ -61,10 +66,12 @@ class CabeceraNuevaReserva extends StatelessWidget {
                 ),
               ),
               Text(
-                'Selecciona espacio, fecha y turno',
+                esEdicion
+                    ? 'Actualiza los datos de tu reserva'
+                    : 'Selecciona espacio, fecha y turno',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
+                style: const TextStyle(
                   fontFamily: TemaApp.fuente,
                   color: TemaApp.textoSecundario,
                   fontSize: 13,
