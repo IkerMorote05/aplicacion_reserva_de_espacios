@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-// import 'tema_app.dart'; // Ajusta el import según la ruta de tu proyecto
-
 /// Botón secundario reutilizable con marco rúnico sutil e icono opcional
 class BotonSecundarioRunico extends StatelessWidget {
   final String texto;

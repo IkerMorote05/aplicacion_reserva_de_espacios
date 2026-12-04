@@ -4,14 +4,12 @@ import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/espacios_repository.dart';
 import '../../../domain/models/espacio.dart';
-import '../../../domain/models/usuario.dart';
 
 enum CategoriaEspacio { reuniones, talleres, celebraciones }
 
 class HomeViewModel extends ChangeNotifier {
   final EspaciosRepository _repository;
-  final Usuario? usuario;
-  HomeViewModel({EspaciosRepository? repository, this.usuario})
+  HomeViewModel({EspaciosRepository? repository})
     : _repository =
           repository ??
           EspaciosRepository(
@@ -37,9 +35,6 @@ class HomeViewModel extends ChangeNotifier {
 
   String get consulta => _consulta;
   String get categoriaSeleccionada => _categoriaSeleccionada;
-  String iniciales() {
-    return usuario?.nombre.indexOf(0 as Pattern) as String;
-  }
 
   void cargar() {
     _todos = _repository.obtenerTodos();

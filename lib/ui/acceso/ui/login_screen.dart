@@ -1,7 +1,4 @@
 import 'package:aplicacion_reserva_espacios/config/tema_app.dart';
-import 'package:aplicacion_reserva_espacios/data/repositories/usuarios_repository.dart';
-import 'package:aplicacion_reserva_espacios/data/services/datos_demo.dart';
-import 'package:aplicacion_reserva_espacios/data/services/datos_simulados_service.dart';
 import 'package:aplicacion_reserva_espacios/routing/rutas_app.dart';
 import 'package:aplicacion_reserva_espacios/ui/acceso/ui/registro_screen.dart';
 import 'package:aplicacion_reserva_espacios/ui/acceso/view_models/auth_viewmodel.dart';
@@ -26,14 +23,6 @@ class _LoginScreenState extends State<LoginScreen> {
   final _contrasenaController = TextEditingController();
   String? _error;
 
-  late final _service = DatosSimuladosService(
-    espacios: espaciosDemo,
-    reservas: reservasDemo,
-    usuarios: usuariosDemo,
-    comentarios: comentariosDemo,
-    disponibilidad: disponibilidadDemo,
-  );
-  late final _usuarios = UsuariosRepository(service: _service);
   final AuthViewModel _viewModel = AuthViewModel();
 
   @override
@@ -68,8 +57,6 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    // Si tu repositorio exige nombre, puedes buscar directamente por correo
-    // o pasar el nombre si tienes un campo para él.
     final bool ok = await _viewModel.iniciarSesion(
       correo: correo,
       contrasena: contrasena,

@@ -177,7 +177,7 @@ class _CabeceraImagenTarjeta extends StatelessWidget {
             Image.asset(
               ruta,
               fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => _placeholder(),
+              errorBuilder: (_, _, _) => _placeholder(),
             ),
           DecoratedBox(
             decoration: BoxDecoration(

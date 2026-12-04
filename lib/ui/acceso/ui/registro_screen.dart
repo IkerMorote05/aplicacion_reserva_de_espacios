@@ -60,7 +60,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
     }
 
     Navigator.of(context).pushReplacement<void, void>(
-      MaterialPageRoute<void>(builder: (_) => Homepantalla(usuario: usuario)),
+      MaterialPageRoute<void>(builder: (_) => const Homepantalla()),
     );
   }
 
@@ -92,19 +92,6 @@ class _RegistroScreenState extends State<RegistroScreen> {
                       onChanged: (_) => _viewModel.limpiarError(),
                       teclado: TextInputType.name,
                     ),
-                    // TextFormField(
-                    //   controller: _nombreController,
-                    //   decoration: const InputDecoration(
-                    //     labelText: "Nombre completo",
-                    //     hintText: "Esteban Gutierrez",
-                    //     floatingLabelBehavior: FloatingLabelBehavior.always,
-                    //     filled: false,
-                    //     border: OutlineInputBorder(),
-                    //   ),
-                    //   textCapitalization: TextCapitalization.words,
-                    //   validator: _viewModel.validarNombre,
-                    //   onChanged: (_) => _viewModel.limpiarError(),
-                    // ),
                     const SizedBox(height: 16),
                     CampoInputRunico(
                       controlador: _correoController,
@@ -125,29 +112,6 @@ class _RegistroScreenState extends State<RegistroScreen> {
                         textAlign: TextAlign.center,
                       ),
                     ],
-                    // TextFormField(
-                    //   controller: _correoController,
-                    //   decoration: const InputDecoration(
-                    //     labelText: "Correo electrónico",
-                    //     hintText: "esteban@gutierrez.com",
-                    //     floatingLabelBehavior: FloatingLabelBehavior.always,
-                    //     filled: false,
-                    //     border: OutlineInputBorder(),
-                    //   ),
-                    //   keyboardType: TextInputType.emailAddress,
-                    //   validator: _viewModel.validarCorreo,
-                    //   onChanged: (_) => _viewModel.limpiarError(),
-                    // ),
-                    // if (_viewModel.error != null) ...[
-                    //   const SizedBox(height: 16),
-                    //   Text(
-                    //     _viewModel.error!,
-                    //     style: TextStyle(
-                    //       color: Theme.of(context).colorScheme.error,
-                    //     ),
-                    //     textAlign: TextAlign.center,
-                    //   ),
-                    // ],
                     SizedBox(height: 10),
                     CampoInputRunico(
                       controlador: _contrasenaController,
@@ -167,27 +131,6 @@ class _RegistroScreenState extends State<RegistroScreen> {
                         onPressed: _viewModel.alternarVisibilidadContrasena,
                       ),
                     ),
-                    // TextFormField(
-                    //   controller: _contrasenaController,
-                    //   obscureText: _viewModel.ocultarContrasena,
-                    //   decoration: InputDecoration(
-                    //     labelText: "Contraseña",
-                    //     suffixIcon: IconButton(
-                    //       icon: Icon(
-                    //         _viewModel.ocultarContrasena
-                    //             ? Icons.visibility_off
-                    //             : Icons.visibility,
-                    //       ),
-                    //       tooltip: 'Mostrar u ocultar contraseña',
-                    //       onPressed: _viewModel.alternarVisibilidadContrasena,
-                    //     ),
-                    //     floatingLabelBehavior: FloatingLabelBehavior.always,
-                    //     filled: false,
-                    //     border: const OutlineInputBorder(),
-                    //   ),
-                    //   validator: _viewModel.validarContrasena,
-                    //   onChanged: (_) => _viewModel.limpiarError(),
-                    // ),
                     SizedBox(height: 10),
                     CampoInputRunico(
                       controlador: _confirmarContrasenaController,
@@ -211,31 +154,6 @@ class _RegistroScreenState extends State<RegistroScreen> {
                         onPressed: _viewModel.alternarVisibilidadContrasena,
                       ),
                     ),
-                    // TextFormField(
-                    //   controller: _confirmarContrasenaController,
-                    //   obscureText: _viewModel.ocultarContrasena,
-                    //   decoration: InputDecoration(
-                    //     labelText: "Confirmar contraseña",
-                    //     suffixIcon: IconButton(
-                    //       icon: Icon(
-                    //         _viewModel.ocultarContrasena
-                    //             ? Icons.visibility_off
-                    //             : Icons.visibility,
-                    //       ),
-                    //       tooltip: 'Mostrar u ocultar contraseña',
-                    //       onPressed: _viewModel.alternarVisibilidadContrasena,
-                    //     ),
-                    //     helperText: "Usa al menos 8 caracteres.",
-                    //     floatingLabelBehavior: FloatingLabelBehavior.always,
-                    //     filled: false,
-                    //     border: const OutlineInputBorder(),
-                    //   ),
-                    //   validator: (valor) => _viewModel.validarConfirmacion(
-                    //     valor,
-                    //     _contrasenaController.text,
-                    //   ),
-                    //   onChanged: (_) => _viewModel.limpiarError(),
-                    // ),
                     SizedBox(height: 20),
                     CheckboxListTile(
                       title: Text(

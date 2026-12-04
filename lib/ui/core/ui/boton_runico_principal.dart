@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-// import 'tema_app.dart'; // Ajusta el import a la ruta real de tu archivo
-
 /// Botón principal reutilizable con borde tallado y resplandor cálido (estilo brasa/ámbar)[cite: 5, 6]
 class BotonRunicoPrincipal extends StatelessWidget {
   final String texto;

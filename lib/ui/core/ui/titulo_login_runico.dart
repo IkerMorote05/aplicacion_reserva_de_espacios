@@ -1,8 +1,6 @@
 import 'package:aplicacion_reserva_espacios/config/tema_app.dart';
 import 'package:flutter/material.dart';
 
-// import 'tema_app.dart'; // Ajusta el import según la ruta de tu proyecto
-
 class TituloLoginRunico extends StatelessWidget {
   final String titulo;
   final String? subtitulo;

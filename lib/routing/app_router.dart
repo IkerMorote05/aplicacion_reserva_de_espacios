@@ -3,8 +3,8 @@ import 'package:aplicacion_reserva_espacios/data/services/sesion_controller.dart
 import 'package:aplicacion_reserva_espacios/routing/rutas_app.dart';
 import 'package:aplicacion_reserva_espacios/ui/acceso/ui/homePantalla.dart';
 import 'package:aplicacion_reserva_espacios/ui/acceso/ui/login_screen.dart';
-import 'package:aplicacion_reserva_espacios/ui/acceso/ui/perfil_screen.dart';
-import 'package:aplicacion_reserva_espacios/ui/acceso/ui/registro_screen.dart'; // Ajusta a tu ruta real
+import 'package:aplicacion_reserva_espacios/ui/perfil/ui/perfil_screen.dart';
+import 'package:aplicacion_reserva_espacios/ui/acceso/ui/registro_screen.dart';
 
 import 'package:aplicacion_reserva_espacios/ui/core/ui/barraNavegacion.dart';
 import 'package:aplicacion_reserva_espacios/ui/espacios/ui/espacio_detalle_screen.dart';
