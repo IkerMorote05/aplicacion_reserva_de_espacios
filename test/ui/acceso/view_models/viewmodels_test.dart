@@ -82,12 +82,24 @@ void main() {
 
     tearDown(() => viewModel.dispose());
 
-    test('filtra los espacios por categoría y búsqueda', () {
-      viewModel.actualizarConsulta(CategoriaEspacio.reuniones as String);
-      expect(
-        viewModel.espaciosFiltrados.map((espacio) => espacio.nombre),
-        containsAll(['Patio Llum', 'Salon Nexo', 'Jardin Brisa']),
-      );
+    test('filtra por actividades, permite ver todos y combina la búsqueda', () {
+      expect(HomeViewModel.categorias, contains('Todos'));
+      expect(viewModel.espaciosFiltrados.map((espacio) => espacio.nombre), [
+        'Sala Ágora',
+        'Aula Crea',
+        'Sala Mirador',
+        'Salon Nexo',
+      ]);
+
+      viewModel.seleccionarCategoria('Celebraciones');
+      expect(viewModel.espaciosFiltrados.map((espacio) => espacio.nombre), [
+        'Patio Llum',
+        'Salon Nexo',
+        'Jardin Brisa',
+      ]);
+
+      viewModel.seleccionarCategoria('Todos');
+      expect(viewModel.espaciosFiltrados, hasLength(espaciosDemo.length));
 
       viewModel.actualizarConsulta('jardin');
       expect(viewModel.espaciosFiltrados.map((espacio) => espacio.nombre), [

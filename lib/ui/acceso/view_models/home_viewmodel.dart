@@ -24,10 +24,17 @@ class HomeViewModel extends ChangeNotifier {
     cargar();
   }
   static const List<String> categorias = [
+    'Todos',
     'Reuniones',
     'Talleres',
     'Celebraciones',
   ];
+  static const Map<String, String?> _actividadPorCategoria = {
+    'Todos': null,
+    'Reuniones': 'reunion',
+    'Talleres': 'taller',
+    'Celebraciones': 'celebracion',
+  };
 
   List<Espacio> _todos = const [];
   String _consulta = '';
@@ -48,6 +55,7 @@ class HomeViewModel extends ChangeNotifier {
   }
 
   void seleccionarCategoria(String categoria) {
+    if (!_actividadPorCategoria.containsKey(categoria)) return;
     if (_categoriaSeleccionada == categoria) return;
     _categoriaSeleccionada = categoria;
 
@@ -56,10 +64,8 @@ class HomeViewModel extends ChangeNotifier {
 
   List<Espacio> get espaciosFiltrados {
     final q = _consulta.trim().toLowerCase();
-    final cat = _categoriaSeleccionada.toLowerCase();
-    final catSingular = cat.endsWith('s')
-        ? cat.substring(0, cat.length - 1)
-        : cat;
+    final String? actividadCategoria =
+        _actividadPorCategoria[_categoriaSeleccionada];
 
     return _todos.where((espacio) {
       final coincideTexto =
@@ -68,15 +74,19 @@ class HomeViewModel extends ChangeNotifier {
           espacio.ubicacion.toLowerCase().contains(q);
 
       if (!coincideTexto) return false;
-
-      // Si el modelo o descripción/ubicación menciona la categoría, filtramos;
-      // si no hay campo de categorías explícito, mantenemos los espacios disponibles.
-      final textoEspacio = '${espacio.nombre} ${espacio.ubicacion}'
-          .toLowerCase();
-      if (textoEspacio.contains(cat) || textoEspacio.contains(catSingular)) {
-        return true;
-      }
-      return true;
+      if (actividadCategoria == null) return true;
+      return espacio.actividades.any(
+        (actividad) => _normalizarActividad(actividad) == actividadCategoria,
+      );
     }).toList();
   }
+
+  String _normalizarActividad(String actividad) => actividad
+      .trim()
+      .toLowerCase()
+      .replaceAll('á', 'a')
+      .replaceAll('é', 'e')
+      .replaceAll('í', 'i')
+      .replaceAll('ó', 'o')
+      .replaceAll('ú', 'u');
 }
