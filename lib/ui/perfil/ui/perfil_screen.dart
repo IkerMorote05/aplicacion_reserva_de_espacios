@@ -1,6 +1,7 @@
 import 'package:aplicacion_reserva_espacios/config/tema_app.dart';
 import 'package:aplicacion_reserva_espacios/routing/rutas_app.dart';
 import 'package:aplicacion_reserva_espacios/ui/core/ui/decoracion_runica_espacio.dart';
+import 'package:aplicacion_reserva_espacios/ui/perfil/ui/tarjeta_datos_perfil_runica.dart';
 import 'package:aplicacion_reserva_espacios/ui/perfil/view_models/perfil_viewmodel.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -57,10 +58,41 @@ class _PerfilScreenState extends State<PerfilScreen> {
                         acento: acento,
                       ),
                       const SizedBox(height: 24),
-                      _TarjetaDatosPerfil(
+                      TarjetaDatosPerfilRunica(
+                        editando: _viewModel.editando,
+                        nombre: _viewModel.nombre,
                         correo: _viewModel.correo,
                         idUsuario: _viewModel.idUsuario,
+                        fechaNacimiento: _viewModel.fechaNacimiento,
+                        fechaNacimientoTexto:
+                            _viewModel.fechaNacimientoFormateada,
+                        sexo: _viewModel.sexo,
+                        sexoTexto: _viewModel.sexoFormateado,
                         acento: acento,
+                        errorTexto: _viewModel.errorEdicion,
+                        onEditar: _viewModel.iniciarEdicion,
+                        onCancelar: _viewModel.cancelarEdicion,
+                        onGuardar:
+                            ({
+                              required String nombre,
+                              required String correo,
+                              required DateTime? fechaNacimiento,
+                              required String? sexo,
+                            }) {
+                              final bool ok = _viewModel.guardarPerfil(
+                                nombre: nombre,
+                                correo: correo,
+                                fechaNacimiento: fechaNacimiento,
+                                sexo: sexo,
+                              );
+                              if (ok && context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Perfil actualizado.'),
+                                  ),
+                                );
+                              }
+                            },
                       ),
                       const SizedBox(height: 16),
                       _TarjetaAccesosRapidos(
@@ -172,102 +204,6 @@ class _CabeceraPerfil extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _TarjetaDatosPerfil extends StatelessWidget {
-  const _TarjetaDatosPerfil({
-    required this.correo,
-    required this.idUsuario,
-    required this.acento,
-  });
-
-  final String correo;
-  final String idUsuario;
-  final Color acento;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: TemaApp.superficie,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: TemaApp.borde, width: 1.2),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'DATOS DE CUENTA',
-            style: TextStyle(
-              fontFamily: TemaApp.fuente,
-              color: TemaApp.textoSecundario,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.1,
-            ),
-          ),
-          const SizedBox(height: 14),
-          _FilaDato(etiqueta: 'Correo', valor: correo, acento: acento),
-          const Divider(color: TemaApp.borde, height: 22),
-          _FilaDato(
-            etiqueta: 'Identificador',
-            valor: idUsuario,
-            acento: acento,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FilaDato extends StatelessWidget {
-  const _FilaDato({
-    required this.etiqueta,
-    required this.valor,
-    required this.acento,
-  });
-
-  final String etiqueta;
-  final String valor;
-  final Color acento;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        InsigniaRunicaEspacio(
-          color: acento.withValues(alpha: 0.8),
-          esTiwaz: false,
-          tamano: 14,
-        ),
-        const SizedBox(width: 10),
-        Text(
-          '$etiqueta: ',
-          style: const TextStyle(
-            fontFamily: TemaApp.fuente,
-            color: TemaApp.textoSecundario,
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        Expanded(
-          child: Text(
-            valor,
-            textAlign: TextAlign.end,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontFamily: TemaApp.fuente,
-              color: TemaApp.tinta,
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

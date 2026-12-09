@@ -112,6 +112,7 @@ class RegistroViewmodel extends ChangeNotifier {
       nombre: nombre.trim(),
       correo: correoNormalizado,
       contrasena: contrasena,
+      sexo: '',
     );
     notifyListeners();
     return usuario;

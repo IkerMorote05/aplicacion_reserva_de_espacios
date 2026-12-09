@@ -21,6 +21,8 @@ class UsuariosRepository {
       nombre: dto.nombre,
       correo: dto.correo,
       contrasena: dto.contrasena,
+      sexo: dto.sexo,
+      fnac: dto.fnac,
       id: dto.id,
     );
   }

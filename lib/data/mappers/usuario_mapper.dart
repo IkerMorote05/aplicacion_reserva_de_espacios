@@ -7,7 +7,9 @@ extension UsuarioDtoMapper on UsuarioDto {
       id: id,
       nombre: nombre,
       correo: correo,
-      contrasena: contrasena, // Cámbialo a `email` si tu DTO usa `email`
+      contrasena: contrasena,
+      sexo: sexo,
+      fnac: fnac, // Cámbialo a `email` si tu DTO usa `email`
     );
   }
 }

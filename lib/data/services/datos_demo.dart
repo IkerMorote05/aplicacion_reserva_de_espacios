@@ -119,24 +119,28 @@ const usuariosDemo = <UsuarioDto>[
     nombre: 'Alex Lopez',
     correo: 'alex@example.com',
     contrasena: "123456",
+    sexo: '',
   ),
   UsuarioDto(
     id: 'u2',
     nombre: 'Cris Marin',
     correo: 'cris@example.com',
     contrasena: "123456",
+    sexo: '',
   ),
   UsuarioDto(
     id: 'u3',
     nombre: 'Sam Roca',
     correo: 'sam@example.com',
     contrasena: "123456",
+    sexo: '',
   ),
   UsuarioDto(
     id: 'u4',
     nombre: 'Iker M',
     correo: 'iker@prueba.com',
     contrasena: "123456",
+    sexo: "Masculino",
   ),
 ];
 

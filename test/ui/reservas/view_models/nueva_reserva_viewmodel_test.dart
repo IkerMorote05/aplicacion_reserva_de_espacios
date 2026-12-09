@@ -68,6 +68,7 @@ void main() {
         nombre: 'Usuario Test',
         correo: 'test@example.com',
         contrasena: '123456',
+        sexo: "",
       ),
     );
     return sesion;
