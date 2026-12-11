@@ -1,11 +1,13 @@
 import 'package:aplicacion_reserva_espacios/data/repositories/usuarios_repository.dart';
 import 'package:aplicacion_reserva_espacios/data/services/datos_demo.dart';
 import 'package:aplicacion_reserva_espacios/data/services/datos_simulados_service.dart';
+import 'package:aplicacion_reserva_espacios/routing/rutas_app.dart';
 import 'package:aplicacion_reserva_espacios/ui/acceso/ui/homePantalla.dart';
 import 'package:aplicacion_reserva_espacios/ui/core/ui/boton_decorado_runico.dart';
 import 'package:aplicacion_reserva_espacios/ui/core/ui/campo_input_runico.dart';
 import 'package:aplicacion_reserva_espacios/ui/core/ui/titulo_login_runico.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../view_models/registro_viewmodel.dart';
 
@@ -59,9 +61,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
       return;
     }
 
-    Navigator.of(context).pushReplacement<void, void>(
-      MaterialPageRoute<void>(builder: (_) => const Homepantalla()),
-    );
+    context.go(RutasApp.home);
   }
 
   @override

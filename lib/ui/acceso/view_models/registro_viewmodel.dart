@@ -1,13 +1,17 @@
+import 'package:aplicacion_reserva_espacios/data/services/sesion_controller.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/usuarios_repository.dart';
 import '../../../domain/models/usuario.dart';
 
 class RegistroViewmodel extends ChangeNotifier {
-  RegistroViewmodel({required this.usuariosRepository});
+  RegistroViewmodel({
+    required this.usuariosRepository,
+    SesionController? sesion,
+  }) : _sesion = sesion ?? sesionController;
 
   final UsuariosRepository usuariosRepository;
-
+  final SesionController _sesion;
   bool _ocultarContrasena = true;
   bool _aceptaTerminos = false;
   String? _error;
@@ -114,6 +118,7 @@ class RegistroViewmodel extends ChangeNotifier {
       contrasena: contrasena,
       sexo: '',
     );
+    _sesion.iniciarSesion(usuario);
     notifyListeners();
     return usuario;
   }

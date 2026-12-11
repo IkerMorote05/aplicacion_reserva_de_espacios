@@ -1,6 +1,5 @@
 import 'package:aplicacion_reserva_espacios/config/tema_app.dart';
 import 'package:aplicacion_reserva_espacios/routing/rutas_app.dart';
-import 'package:aplicacion_reserva_espacios/ui/acceso/ui/registro_screen.dart';
 import 'package:aplicacion_reserva_espacios/ui/acceso/view_models/auth_viewmodel.dart';
 import 'package:aplicacion_reserva_espacios/ui/core/ui/boton_decorado_runico.dart';
 import 'package:aplicacion_reserva_espacios/ui/core/ui/boton_invitado_runico.dart';
@@ -187,13 +186,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           icono: Icons.person_add,
                           variante: VarianteBotonRunico.secundario,
                           colorBrillo: const Color(0xfff59e0b),
-                          onPressed: () {
-                            Navigator.of(context).pushReplacement<void, void>(
-                              MaterialPageRoute<void>(
-                                builder: (context) => const RegistroScreen(),
-                              ),
-                            );
-                          },
+                          onPressed: () => context.go(RutasApp.crear),
                         ),
                       ),
                       const SizedBox(width: 10),

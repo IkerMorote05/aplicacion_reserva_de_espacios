@@ -1,10 +1,12 @@
 import 'package:aplicacion_reserva_espacios/config/tema_app.dart';
+import 'package:aplicacion_reserva_espacios/routing/rutas_app.dart';
 import 'package:aplicacion_reserva_espacios/ui/acceso/view_models/home_viewmodel.dart';
 import 'package:aplicacion_reserva_espacios/ui/core/ui/avatar_usuario_runico.dart';
 import 'package:aplicacion_reserva_espacios/ui/core/ui/decoracion_runica_espacio.dart';
 import 'package:aplicacion_reserva_espacios/ui/core/ui/espacio_targeta.dart';
 import 'package:aplicacion_reserva_espacios/ui/espacios/ui/espacios_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class Homepantalla extends StatefulWidget {
   const Homepantalla({super.key});
@@ -235,7 +237,7 @@ class _HomePantallaState extends State<Homepantalla> {
                                 ),
                               ),
                               InkWell(
-                                onTap: _irATodosLosEspacios,
+                                onTap: () => context.go(RutasApp.espacios),
                                 borderRadius: BorderRadius.circular(8),
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(
