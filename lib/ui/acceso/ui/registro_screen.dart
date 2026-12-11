@@ -2,7 +2,6 @@ import 'package:aplicacion_reserva_espacios/data/repositories/usuarios_repositor
 import 'package:aplicacion_reserva_espacios/data/services/datos_demo.dart';
 import 'package:aplicacion_reserva_espacios/data/services/datos_simulados_service.dart';
 import 'package:aplicacion_reserva_espacios/routing/rutas_app.dart';
-import 'package:aplicacion_reserva_espacios/ui/acceso/ui/homePantalla.dart';
 import 'package:aplicacion_reserva_espacios/ui/core/ui/boton_decorado_runico.dart';
 import 'package:aplicacion_reserva_espacios/ui/core/ui/campo_input_runico.dart';
 import 'package:aplicacion_reserva_espacios/ui/core/ui/titulo_login_runico.dart';

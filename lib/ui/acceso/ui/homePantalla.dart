@@ -4,7 +4,6 @@ import 'package:aplicacion_reserva_espacios/ui/acceso/view_models/home_viewmodel
 import 'package:aplicacion_reserva_espacios/ui/core/ui/avatar_usuario_runico.dart';
 import 'package:aplicacion_reserva_espacios/ui/core/ui/decoracion_runica_espacio.dart';
 import 'package:aplicacion_reserva_espacios/ui/core/ui/espacio_targeta.dart';
-import 'package:aplicacion_reserva_espacios/ui/espacios/ui/espacios_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -37,12 +36,6 @@ class _HomePantallaState extends State<Homepantalla> {
     _viewModel.dispose();
     _buscadorController.dispose();
     super.dispose();
-  }
-
-  void _irATodosLosEspacios() {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => const EspaciosScreen()),
-    );
   }
 
   @override
